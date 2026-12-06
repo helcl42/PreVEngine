@@ -39,3 +39,7 @@ build
 Dependencies/
 
 .shader_build_config
+
+# The local HTTPS certificate (Scripts/setup_https.sh)
+Scripts/cert.pem
+Scripts/key.pem
