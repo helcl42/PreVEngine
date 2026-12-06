@@ -273,9 +273,10 @@ GfxFormat OpenXrRender::GetColorFormat() const
     return VkFormatToGfxFormat(m_colorFormat);
 }
 
+// The depth swapchain's format, or the engine's own when the runtime takes no depth
 GfxFormat OpenXrRender::GetDepthFormat() const
 {
-    return VkFormatToGfxFormat(m_preferredDepthFormat);
+    return HasDepthImages() ? VkFormatToGfxFormat(m_depthFormat) : GFX_FORMAT_DEPTH32_FLOAT;
 }
 
 XrViewConfigurationType OpenXrRender::GetViewConfiguration() const
@@ -425,12 +426,13 @@ void OpenXrRender::CreateSwapchains()
     // fills them via multiview (one pass, SV_ViewID) or per-eye (one pass per eye into layer[i]).
     const uint32_t viewCount{ static_cast<uint32_t>(m_viewConfigurationViews.size()) };
 
-    m_colorSwapchainInfo = CreateSwapchain(viewConfigurationView, viewCount, m_colorFormat, XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT);
+    // Transfer destination too: frames rendered on another device are copied in
+    m_colorSwapchainInfo = CreateSwapchain(viewConfigurationView, viewCount, m_colorFormat, XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT);
 
 #ifdef ENABLE_XR_DEPTH
-    auto depthFormatIter = std::find(formats.begin(), formats.end(), m_preferredDepthFormat);
+    auto depthFormatIter = std::find(formats.begin(), formats.end(), m_depthFormat);
     if (depthFormatIter != formats.cend()) {
-        m_depthSwapchainInfo = CreateSwapchain(viewConfigurationView, viewCount, m_preferredDepthFormat, XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+        m_depthSwapchainInfo = CreateSwapchain(viewConfigurationView, viewCount, m_depthFormat, XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT);
     } else {
         LOGW("Failed to find depth format for Swapchain.");
     }
@@ -483,6 +485,9 @@ OpenXrRender::SwapchainInfo OpenXrRender::CreateSwapchain(const XrViewConfigurat
         importDesc.sampleCount = GFX_SAMPLE_COUNT_1;
         importDesc.format = VkFormatToGfxFormat(format);
         importDesc.usage = GFX_TEXTURE_USAGE_RENDER_ATTACHMENT;
+        if (usageFlags & XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT) {
+            importDesc.usage |= GFX_TEXTURE_USAGE_COPY_DST;
+        }
         importDesc.currentLayout = (usageFlags & XR_SWAPCHAIN_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) ? GFX_TEXTURE_LAYOUT_DEPTH_STENCIL_ATTACHMENT : GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT;
         GFXERRCHECK(gfxDeviceImportTexture(m_gfxDevice, &importDesc, &texture));
 

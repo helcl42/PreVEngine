@@ -46,7 +46,7 @@ std::unique_ptr<prev::time::ITimeProvider> XrEngineImpl::CreateTimeProvider() co
 
 void XrEngineImpl::Init()
 {
-    m_xr = prev::xr::XrFactory{}.Create(m_config.xrMode, m_config.colorManaged);
+    m_xr = prev::xr::XrFactory{}.Create(m_config);
 
     ResetTiming();
     ResetInstance();
@@ -144,7 +144,7 @@ void XrEngineImpl::RunFrameLoop(const std::function<bool()>& tick)
 void XrEngineImpl::ResetInstance()
 {
     prev::core::instance::InstanceFactory instanceFactory{};
-    m_instance = instanceFactory.Create(m_config.appName, m_config.validation, m_config.renderBackend, m_xr->GetRequiredInstanceExtensions());
+    m_instance = instanceFactory.Create(m_config.appName, m_config.validation, m_config.renderBackend, m_config.remoteAddress, m_xr->GetRequiredInstanceExtensions());
 }
 
 void XrEngineImpl::ResetDevice()

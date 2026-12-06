@@ -29,6 +29,8 @@ namespace {
         switch (renderBackend) {
         case prev::core::engine::RenderBackend::WebGPU:
             return GFX_BACKEND_WEBGPU;
+        case prev::core::engine::RenderBackend::Remote:
+            return GFX_BACKEND_REMOTE;
         case prev::core::engine::RenderBackend::Vulkan:
         default:
             return GFX_BACKEND_VULKAN;
@@ -55,7 +57,7 @@ namespace {
     }
 } // namespace
 
-std::unique_ptr<Instance> InstanceFactory::Create(const std::string& appName, bool enableValidation, prev::core::engine::RenderBackend renderBackend, const std::vector<std::string>& nativeExtensions) const
+std::unique_ptr<Instance> InstanceFactory::Create(const std::string& appName, bool enableValidation, prev::core::engine::RenderBackend renderBackend, const std::string& remoteAddress, const std::vector<std::string>& nativeExtensions) const
 {
     const GfxBackend backend = ToGfxBackend(renderBackend);
     if (gfxLoadBackend(backend) != GFX_RESULT_SUCCESS) {
@@ -96,9 +98,15 @@ std::unique_ptr<Instance> InstanceFactory::Create(const std::string& appName, bo
         }
     }
 
+    GfxRemoteInstanceDescriptor remoteDesc{};
+    remoteDesc.sType = GFX_STRUCTURE_TYPE_REMOTE_INSTANCE_DESCRIPTOR;
+    remoteDesc.pNext = nativeExtensions.empty() ? nullptr : &nativeExtsDesc;
+    remoteDesc.address = remoteAddress.empty() ? nullptr : remoteAddress.c_str();
+    remoteDesc.frameEncoding = GFX_IMAGE_ENCODING_DEFAULT;
+
     GfxInstanceDescriptor desc{};
     desc.sType = GFX_STRUCTURE_TYPE_INSTANCE_DESCRIPTOR;
-    desc.pNext = nativeExtensions.empty() ? nullptr : &nativeExtsDesc;
+    desc.pNext = renderBackend == prev::core::engine::RenderBackend::Remote ? &remoteDesc : remoteDesc.pNext;
     desc.backend = backend;
     desc.applicationName = appName.c_str();
     desc.applicationVersion = 1;

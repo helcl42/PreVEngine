@@ -22,11 +22,14 @@ os.chdir(serve_dir)
 
 server_address = ('0.0.0.0', 8443)
 
+# Cross-origin isolated, for the shared memory the remote backend's calls wait on
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
         self.send_header('Pragma', 'no-cache')
         self.send_header('Expires', '0')
+        self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
+        self.send_header('Cross-Origin-Embedder-Policy', 'require-corp')
         super().end_headers()
 
 httpd = http.server.HTTPServer(server_address, NoCacheHandler)

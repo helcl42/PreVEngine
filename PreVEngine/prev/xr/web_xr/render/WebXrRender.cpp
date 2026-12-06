@@ -214,7 +214,7 @@ void WebXrRender::AcquireFrameTextures()
     desc.mipLevelCount = 1;
     desc.sampleCount = GFX_SAMPLE_COUNT_1;
     desc.format = m_colorFormat;
-    desc.usage = GFX_TEXTURE_USAGE_RENDER_ATTACHMENT;
+    desc.usage = GFX_TEXTURE_USAGE_RENDER_ATTACHMENT | GFX_TEXTURE_USAGE_COPY_DST;
     desc.currentLayout = GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT;
 
     GfxTexture texture{};

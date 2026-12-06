@@ -34,6 +34,11 @@ android {
                         arguments '-DENABLE_MULTIVIEW=OFF'
                     }
                 }
+                // -PenableRemote => the remote backend, delta-LZ4 frames only;
+                // launch with -e backend remote -e remote <host:port>
+                if (project.hasProperty('enableRemote')) {
+                    arguments '-DBUILD_REMOTE_BACKEND=ON', '-DBUILD_REMOTE_JPEG=OFF'
+                }
             }
         }
     }

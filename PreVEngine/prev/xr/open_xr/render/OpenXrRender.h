@@ -123,7 +123,8 @@ private:
     XrSpace m_localSpace{ XR_NULL_HANDLE };
 
     VkFormat m_colorFormat{ VK_FORMAT_UNDEFINED };
-    const VkFormat m_preferredDepthFormat{ VK_FORMAT_D32_SFLOAT };
+    // Every Vulkan device draws, samples and copies it, and a device link carries it
+    const VkFormat m_depthFormat{ VK_FORMAT_D16_UNORM };
 
     struct SwapchainInfo {
         XrSwapchain swapchain{ XR_NULL_HANDLE };

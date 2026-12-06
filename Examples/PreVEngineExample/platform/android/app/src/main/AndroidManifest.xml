@@ -22,6 +22,9 @@
   <uses-feature android:name="wave.feature.handtracking" android:required="false" />
   <uses-feature android:name="com.oculus.feature.PASSTHROUGH" android:required="false" />
 
+  <!-- The remote backend reaches its server over a socket. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+
   <!-- This .apk has no Java code itself, so set hasCode to false. -->
   <application
       android:allowBackup="false"

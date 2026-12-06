@@ -109,7 +109,7 @@ bool DefaultEngineImpl::UsesWindowSurface() const
 
 void DefaultEngineImpl::ResetInstance()
 {
-    m_instance = prev::core::instance::InstanceFactory{}.Create(m_config.appName, m_config.validation, m_config.renderBackend);
+    m_instance = prev::core::instance::InstanceFactory{}.Create(m_config.appName, m_config.validation, m_config.renderBackend, m_config.remoteAddress);
 }
 
 void DefaultEngineImpl::ResetDevice()

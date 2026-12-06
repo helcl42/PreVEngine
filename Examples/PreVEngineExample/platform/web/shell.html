@@ -151,7 +151,17 @@
     <div id="output"></div>
 
     <script type="text/javascript">
+        // ?backend=remote&remote=ws://host:port becomes --backend remote --remote ws://host:port
+        var query = new URLSearchParams(window.location.search);
+        var launchArguments = [];
+        ['backend', 'remote'].forEach(function (name) {
+            if (query.has(name)) {
+                launchArguments.push('--' + name, query.get(name));
+            }
+        });
+
         var Module = {
+            arguments: launchArguments,
             canvas: (function () {
                 var canvas = document.getElementById('canvas');
                 canvas.addEventListener("webglcontextlost", function (e) {

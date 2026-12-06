@@ -196,3 +196,27 @@ int android_native_get_unicode_char(int eventType, int keyCode, int metaState)
     // LOGI("Keycode: %d  MetaState: %d Unicode: %d", keyCode, metaState, unicodeKey);
     return unicodeKey;
 }
+
+std::vector<std::string> android_native_get_launch_arguments(const char* programName, const std::vector<std::string>& names)
+{
+    std::vector<std::string> arguments{ programName };
+    ScopedJniEnv scopedEnv;
+    JNIEnv* jniEnv = scopedEnv.Get();
+    if (!jniEnv) {
+        return arguments;
+    }
+
+    jobject intent = CALL_OBJ_METHOD(g_androidApp->activity->clazz, "getIntent", "()Landroid/content/Intent;", 0);
+    for (const std::string& name : names) {
+        jstring key = jniEnv->NewStringUTF(name.c_str());
+        jstring value = static_cast<jstring>(CALL_OBJ_METHOD(intent, "getStringExtra", "(Ljava/lang/String;)Ljava/lang/String;", key));
+        if (!value) {
+            continue;
+        }
+        const char* chars = jniEnv->GetStringUTFChars(value, nullptr);
+        arguments.push_back("--" + name);
+        arguments.push_back(chars);
+        jniEnv->ReleaseStringUTFChars(value, chars);
+    }
+    return arguments;
+}

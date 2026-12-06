@@ -8,7 +8,8 @@
 namespace prev::core::engine {
 enum class RenderBackend {
     Vulkan,
-    WebGPU
+    WebGPU,
+    Remote // renders on a gfx server, at Config::remoteAddress, and shows the frames here
 };
 
 enum class XrMode {
@@ -24,6 +25,8 @@ struct Config {
 #else
     RenderBackend renderBackend{ RenderBackend::Vulkan };
 #endif
+
+    std::string remoteAddress{}; // "host:port" or "ws://host:port"; empty: GFX_REMOTE, or a server in this process (not in a browser)
 
     std::string appName{ "PreVEngine - Demo" };
 

@@ -44,7 +44,8 @@ EM_JS(void, prev_webxr_install_enter_buttons, (void* self, void* devicePtr), {
             const fmt = navigator.gpu.getPreferredCanvasFormat();
             state.binding = new XRGPUBinding(session, device); // VERIFY: experimental API
             state.attachLayer = function() { // also when a headset that slept has left the layer without textures
-                state.layer = state.binding.createProjectionLayer({ colorFormat: fmt, textureType: 'texture-array' });
+                const textureUsage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST; // a relay copies into them
+                state.layer = state.binding.createProjectionLayer({ colorFormat: fmt, textureType: 'texture-array', textureUsage: textureUsage });
                 session.updateRenderState({ layers: [state.layer] });
             };
             state.attachLayer();
@@ -52,11 +53,24 @@ EM_JS(void, prev_webxr_install_enter_buttons, (void* self, void* devicePtr), {
             state.extentH = state.layer.textureHeight | 0;
             hideButtons();
 
+            // An engine frame that yields to the event loop (Asyncify: a remote call on a page that is not cross-origin
+            // isolated) has given up its XR frame; another must not start inside it
+            const engineWaits = function() {
+                return typeof Asyncify !== 'undefined' && !!Asyncify.currData;
+            };
+
             const onXrFrame = function(time, frame) {
                 if (!state.running) { return; }
                 session.requestAnimationFrame(onXrFrame); // first: a frame that throws must not end the loop
                 if (state.visibility === 'hidden') { // visible-blurred (the browser's UI over the session) still shows frames
                     state.prevTime = undefined; // the first frame back: no delta across the hidden time
+                    return;
+                }
+                if (engineWaits()) {
+                    if (!state.warnedWaits) {
+                        console.warn('WebXR: an engine frame outlasts its XR frame and shows nothing; serve the page cross-origin isolated');
+                        state.warnedWaits = true;
+                    }
                     return;
                 }
                 if (state.prevTime !== undefined) { state.deltaTime = (time - state.prevTime) / 1000.0; }
