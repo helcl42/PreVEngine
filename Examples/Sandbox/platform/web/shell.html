@@ -49,26 +49,21 @@
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
             margin: 20px 0;
-            /* The surface is sized from this CSS box x DPR, so an unconstrained canvas would
-               render at its attribute size even on a smaller display. */
-            max-width: 100%;
+            /* Explicit: the engine sizes the surface from this box, so it must not follow the canvas's attributes. */
+            width: min(100%, 1280px);
+            height: auto;
+            aspect-ratio: 16 / 9;
+            min-height: 0;
             max-height: 90vh;
         }
 
-        /* Emscripten fullscreens a wrapper div it creates around the canvas, so the canvas is only
-           a descendant of the fullscreen element - the caps above have to be lifted here. */
-        :fullscreen #canvas,
         #canvas:fullscreen {
-            max-width: 100vw;
-            max-height: 100vh;
-            /* The UA letterboxes a fullscreen canvas (object-fit: contain). The surface is resized to
-               this box, so filling is equivalent - except during the frame before that lands, where
-               contain would show bars. */
-            object-fit: fill;
             border: none;
             border-radius: 0;
             box-shadow: none;
             margin: 0;
+            /* Not the UA's contain: no bars in the frame before the surface is resized to this box. */
+            object-fit: fill;
         }
 
         #output {
@@ -217,6 +212,7 @@
                 canvas.style.inset = '0';
                 canvas.style.width = '100vw';
                 canvas.style.height = '100dvh';
+                canvas.style.maxHeight = 'none';
                 canvas.style.border = 'none';
                 canvas.style.borderRadius = '0';
                 canvas.style.margin = '0';

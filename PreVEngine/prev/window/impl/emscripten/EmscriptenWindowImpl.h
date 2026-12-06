@@ -44,11 +44,20 @@ private:
     static EM_BOOL TouchCallback(int eventType, const EmscriptenTouchEvent* touchEvent, void* userData);
 
 private:
-    void ApplyDisplaySize();
+    // Input event CSS pixels, from the canvas's border edge, to surface pixels
+    struct InputMapping {
+        double scaleX{ 1.0 };
+        double scaleY{ 1.0 };
+        double offsetX{};
+        double offsetY{};
+    };
+
+private:
+    void FitSurfaceToCanvas();
 
     void ObserveDevicePixelBox();
 
-    void GetInputScale(double& outX, double& outY) const;
+    InputMapping GetInputMapping() const;
 
 private:
     std::string m_canvasSelector{ "#canvas" };

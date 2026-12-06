@@ -5,6 +5,7 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace prev::window::impl::emscripten {
@@ -42,7 +43,30 @@ namespace {
             return ButtonType::NONE;
         }
     }
+
+    // A numeric canvas property, e.g. clientWidth; 0 without a canvas
+    double GetCanvasProperty(const std::string& canvasSelector, const char* property)
+    {
+        // clang-format off
+        return EM_ASM_DOUBLE({
+            var canvas = document.querySelector(UTF8ToString($0));
+            return canvas ? canvas[UTF8ToString($1)] : 0;
+        }, canvasSelector.c_str(), property);
+        // clang-format on
+    }
+
+    // The observer's last device-pixel content box, "w" or "h"; 0 before it measures
+    double GetObservedDevicePixels(const char* axis)
+    {
+        // clang-format off
+        return EM_ASM_DOUBLE({
+            var box = window.__canvasDevicePx;
+            return box ? box[UTF8ToString($0)] : 0;
+        }, axis);
+        // clang-format on
+    }
 } // namespace
+
 EmscriptenWindowImpl::EmscriptenWindowImpl(const WindowInfo& windowInfo)
     : WindowImpl()
 {
@@ -53,7 +77,7 @@ EmscriptenWindowImpl::EmscriptenWindowImpl(const WindowInfo& windowInfo)
     if (emscripten_get_fullscreen_status(&fullscreenStatus) == EMSCRIPTEN_RESULT_SUCCESS) {
         m_info.fullScreen = fullscreenStatus.isFullscreen;
     }
-    ApplyDisplaySize();
+    FitSurfaceToCanvas();
 
     SetTitle(windowInfo.title);
 
@@ -133,7 +157,7 @@ void EmscriptenWindowImpl::SetPosition(int32_t x, int32_t y)
 
 void EmscriptenWindowImpl::SetSize(uint32_t w, uint32_t h)
 {
-    ApplyDisplaySize(); // the surface always tracks the display; layout only decides where it shows
+    FitSurfaceToCanvas(); // layout sizes the canvas
 }
 
 void EmscriptenWindowImpl::SetFullScreen(bool fullScreen)
@@ -146,6 +170,7 @@ void EmscriptenWindowImpl::SetFullScreen(bool fullScreen)
     }
 }
 
+// Refits the surface on every device-pixel box change: layout, fullscreen, rotation, zoom
 void EmscriptenWindowImpl::ObserveDevicePixelBox()
 {
     // clang-format off
@@ -157,38 +182,32 @@ void EmscriptenWindowImpl::ObserveDevicePixelBox()
         if (window.__canvasDevicePxObserver) {
             window.__canvasDevicePxObserver.disconnect();
         } else {
-            document.addEventListener('fullscreenchange', function() { window.__canvasDevicePx = null; });
+            document.addEventListener('fullscreenchange', function() { window.__canvasDevicePx = null; }); // remeasured in the new layout
         }
+        window.__canvasDevicePxObserver = new ResizeObserver(function(entries) {
+            var entry = entries[entries.length - 1];
+            var box = entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0];
+            var w = box ? box.inlineSize : Math.round(entry.contentRect.width * devicePixelRatio); // Safari: no device-pixel box
+            var h = box ? box.blockSize : Math.round(entry.contentRect.height * devicePixelRatio);
+            var prev = window.__canvasDevicePx;
+            if (w <= 0 || h <= 0 || (prev && prev.w === w && prev.h === h)) {
+                return;
+            }
+            window.__canvasDevicePx = { w: w, h: h };
+            window.dispatchEvent(new Event('resize'));
+        });
         try {
-            window.__canvasDevicePxObserver = new ResizeObserver(function(entries) {
-                for (var i = 0; i < entries.length; ++i) {
-                    var box = entries[i].devicePixelContentBoxSize;
-                    if (!box || !box[0]) {
-                        continue;
-                    }
-                    var w = box[0].inlineSize;
-                    var h = box[0].blockSize;
-                    var prev = window.__canvasDevicePx;
-                    if (prev && prev.w === w && prev.h === h) {
-                        continue;
-                    }
-                    window.__canvasDevicePx = { w: w, h: h };
-                    if (document.fullscreenElement) {
-                        window.dispatchEvent(new Event('resize')); // windowed this would feed back
-                    }
-                }
-            });
             window.__canvasDevicePxObserver.observe(canvas, { box: 'device-pixel-content-box' });
         } catch (e) {
+            window.__canvasDevicePxObserver.observe(canvas);
         }
     }, m_canvasSelector.c_str());
     // clang-format on
 }
 
-// The surface follows the canvas ELEMENT, falling back to the display when it has no box yet - a canvas
-// still hidden at boot measures zero. Sizing to the display regardless is several times the pixels for a
-// window a fraction of its size.
-void EmscriptenWindowImpl::ApplyDisplaySize()
+// The surface is the canvas's device-pixel content box, so it maps 1:1; until measured, layout's box or the display
+// stands in. The larger of display and viewport caps it: a canvas sized by its own attributes cannot run away.
+void EmscriptenWindowImpl::FitSurfaceToCanvas()
 {
     const double devicePixelRatio{ emscripten_get_device_pixel_ratio() };
     EmscriptenFullscreenChangeEvent status{};
@@ -196,42 +215,41 @@ void EmscriptenWindowImpl::ApplyDisplaySize()
         return; // keep the current size; a resize event will retry
     }
 
-    double width{ static_cast<double>(status.screenWidth) };
-    double height{ static_cast<double>(status.screenHeight) };
-
-    // screen.* also overshoots what a fullscreen page gets - a phone keeps its navigation strip.
-    double boxWidth{};
-    double boxHeight{};
-    if (emscripten_get_element_css_size(m_canvasSelector.c_str(), &boxWidth, &boxHeight) == EMSCRIPTEN_RESULT_SUCCESS
-        && boxWidth > 0.0 && boxHeight > 0.0) {
-        width = boxWidth;
-        height = boxHeight;
+    double width{ GetObservedDevicePixels("w") };
+    double height{ GetObservedDevicePixels("h") };
+    if (width <= 0.0 || height <= 0.0) {
+        width = GetCanvasProperty(m_canvasSelector, "clientWidth") * devicePixelRatio;
+        height = GetCanvasProperty(m_canvasSelector, "clientHeight") * devicePixelRatio;
     }
 
-    uint32_t surfaceWidth{ static_cast<uint32_t>(std::lround(width * devicePixelRatio)) };
-    uint32_t surfaceHeight{ static_cast<uint32_t>(std::lround(height * devicePixelRatio)) };
-
-    if (status.isFullscreen) {
-        const int exactWidth{ EM_ASM_INT({ return window.__canvasDevicePx ? window.__canvasDevicePx.w : 0; }) };
-        const int exactHeight{ EM_ASM_INT({ return window.__canvasDevicePx ? window.__canvasDevicePx.h : 0; }) };
-        if (exactWidth > 0 && exactHeight > 0) {
-            surfaceWidth = static_cast<uint32_t>(exactWidth);
-            surfaceHeight = static_cast<uint32_t>(exactHeight);
-        }
+    // clang-format off
+    const double viewportWidth{ EM_ASM_DOUBLE({ return window.innerWidth; }) };
+    const double viewportHeight{ EM_ASM_DOUBLE({ return window.innerHeight; }) };
+    // clang-format on
+    const double boundWidth{ std::max<double>(status.screenWidth, viewportWidth) * devicePixelRatio };
+    const double boundHeight{ std::max<double>(status.screenHeight, viewportHeight) * devicePixelRatio };
+    if (width <= 0.0 || height <= 0.0) {
+        width = boundWidth;
+        height = boundHeight;
     }
 
-    m_info.size = { surfaceWidth, surfaceHeight };
+    const double scale{ std::min({ 1.0, 1.01 * boundWidth / width, 1.01 * boundHeight / height }) }; // 1% for rounding
+    m_info.size = { static_cast<uint32_t>(std::lround(width * scale)), static_cast<uint32_t>(std::lround(height * scale)) };
     emscripten_set_canvas_element_size(m_canvasSelector.c_str(), m_info.size.width, m_info.size.height);
 }
 
-void EmscriptenWindowImpl::GetInputScale(double& outX, double& outY) const
+EmscriptenWindowImpl::InputMapping EmscriptenWindowImpl::GetInputMapping() const
 {
-    outX = outY = 1.0;
-    double boxWidth, boxHeight;
-    if (emscripten_get_element_css_size(m_canvasSelector.c_str(), &boxWidth, &boxHeight) == EMSCRIPTEN_RESULT_SUCCESS && boxWidth > 0.0 && boxHeight > 0.0) {
-        outX = static_cast<double>(m_info.size.width) / boxWidth;
-        outY = static_cast<double>(m_info.size.height) / boxHeight;
+    InputMapping mapping{};
+    mapping.offsetX = GetCanvasProperty(m_canvasSelector, "clientLeft"); // the border
+    mapping.offsetY = GetCanvasProperty(m_canvasSelector, "clientTop");
+    const double contentWidth{ GetCanvasProperty(m_canvasSelector, "clientWidth") };
+    const double contentHeight{ GetCanvasProperty(m_canvasSelector, "clientHeight") };
+    if (contentWidth > 0.0 && contentHeight > 0.0) {
+        mapping.scaleX = static_cast<double>(m_info.size.width) / contentWidth;
+        mapping.scaleY = static_cast<double>(m_info.size.height) / contentHeight;
     }
+    return mapping;
 }
 
 void EmscriptenWindowImpl::SetMouseCursorVisible(bool visible)
@@ -255,15 +273,14 @@ EM_BOOL EmscriptenWindowImpl::MouseCallback(int eventType, const EmscriptenMouse
 
     const ButtonType btn = ToButtonType(mouseEvent->button);
 
-    double scaleX, scaleY;
-    self->GetInputScale(scaleX, scaleY);
+    const InputMapping mapping{ self->GetInputMapping() };
     int32_t x, y;
     if (self->m_hasFocus && self->m_mouseLocked) {
-        x = static_cast<int32_t>(std::lround(mouseEvent->movementX * scaleX));
-        y = static_cast<int32_t>(std::lround(mouseEvent->movementY * scaleY));
+        x = static_cast<int32_t>(std::lround(mouseEvent->movementX * mapping.scaleX));
+        y = static_cast<int32_t>(std::lround(mouseEvent->movementY * mapping.scaleY));
     } else {
-        x = static_cast<int32_t>(std::lround(mouseEvent->targetX * scaleX));
-        y = static_cast<int32_t>(std::lround(mouseEvent->targetY * scaleY));
+        x = static_cast<int32_t>(std::lround((mouseEvent->targetX - mapping.offsetX) * mapping.scaleX));
+        y = static_cast<int32_t>(std::lround((mouseEvent->targetY - mapping.offsetY) * mapping.scaleY));
     }
 
     switch (eventType) {
@@ -306,7 +323,7 @@ EM_BOOL EmscriptenWindowImpl::ResizeCallback(int eventType, const EmscriptenUiEv
 {
     auto* self = static_cast<EmscriptenWindowImpl*>(userData);
     const auto previous{ self->m_info.size };
-    self->ApplyDisplaySize(); // rotation swaps the display dimensions
+    self->FitSurfaceToCanvas();
     if (self->m_info.size.width != previous.width || self->m_info.size.height != previous.height) {
         self->m_eventQueue.Push(self->OnResizeEvent(self->m_info.size.width, self->m_info.size.height));
     }
@@ -329,7 +346,7 @@ EM_BOOL EmscriptenWindowImpl::FullscreenChangeCallback(int eventType, const Emsc
         self->m_eventQueue.Push(self->OnFullScreenEvent(fullScreen));
     }
     const auto previous{ self->m_info.size };
-    self->ApplyDisplaySize(); // same display either way; fullscreen only changes where the element shows
+    self->FitSurfaceToCanvas(); // the observer refines it once the new layout lands
     self->m_eventQueue.Push(self->OnFocusEvent(true));
     if (self->m_info.size.width != previous.width || self->m_info.size.height != previous.height) {
         self->m_eventQueue.Push(self->OnResizeEvent(self->m_info.size.width, self->m_info.size.height));
@@ -343,15 +360,14 @@ EM_BOOL EmscriptenWindowImpl::TouchCallback(int eventType, const EmscriptenTouch
 
     const float w = static_cast<float>(self->m_info.size.width);
     const float h = static_cast<float>(self->m_info.size.height);
-    double scaleX, scaleY;
-    self->GetInputScale(scaleX, scaleY);
+    const InputMapping mapping{ self->GetInputMapping() };
 
     switch (eventType) {
     case EMSCRIPTEN_EVENT_TOUCHSTART:
         for (int i = 0; i < touchEvent->numTouches; ++i) {
             const auto& touch = touchEvent->touches[i];
             if (touch.isChanged) {
-                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::DOWN, static_cast<float>(touch.targetX * scaleX), static_cast<float>(touch.targetY * scaleY), static_cast<uint32_t>(touch.identifier), w, h));
+                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::DOWN, static_cast<float>((touch.targetX - mapping.offsetX) * mapping.scaleX), static_cast<float>((touch.targetY - mapping.offsetY) * mapping.scaleY), static_cast<uint32_t>(touch.identifier), w, h));
             }
         }
         break;
@@ -359,7 +375,7 @@ EM_BOOL EmscriptenWindowImpl::TouchCallback(int eventType, const EmscriptenTouch
         for (int i = 0; i < touchEvent->numTouches; ++i) {
             const auto& touch = touchEvent->touches[i];
             if (touch.isChanged) {
-                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::MOVE, static_cast<float>(touch.targetX * scaleX), static_cast<float>(touch.targetY * scaleY), static_cast<uint32_t>(touch.identifier), w, h));
+                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::MOVE, static_cast<float>((touch.targetX - mapping.offsetX) * mapping.scaleX), static_cast<float>((touch.targetY - mapping.offsetY) * mapping.scaleY), static_cast<uint32_t>(touch.identifier), w, h));
             }
         }
         break;
@@ -367,7 +383,7 @@ EM_BOOL EmscriptenWindowImpl::TouchCallback(int eventType, const EmscriptenTouch
         for (int i = 0; i < touchEvent->numTouches; ++i) {
             const auto& touch = touchEvent->touches[i];
             if (touch.isChanged) {
-                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::UP, static_cast<float>(touch.targetX * scaleX), static_cast<float>(touch.targetY * scaleY), static_cast<uint32_t>(touch.identifier), w, h));
+                self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::UP, static_cast<float>((touch.targetX - mapping.offsetX) * mapping.scaleX), static_cast<float>((touch.targetY - mapping.offsetY) * mapping.scaleY), static_cast<uint32_t>(touch.identifier), w, h));
             }
         }
         break;
