@@ -116,6 +116,11 @@ endif()
 set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(assimp)
+# assimp's copy of poly2tri lacks the <iosfwd> include upstream poly2tri added (464b81c4), which libc++ 24 no longer
+# brings in through other headers; drop this once assimp syncs poly2tri
+if(NOT MSVC)
+    target_compile_options(assimp PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include iosfwd>")
+endif()
 
 if(WIN32)
     message("${PROJECT_NAME} - Windows")

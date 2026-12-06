@@ -518,6 +518,7 @@ void SkyRenderer::CopyImageBuffer(const ImageBufferData& src, const ImageBufferD
     copyDesc.destinationArrayLayer = 0;
     copyDesc.destinationFinalLayout = GFX_TEXTURE_LAYOUT_TRANSFER_DST;
     copyDesc.extent = src.image->GetExtent();
+    copyDesc.mipLevelCount = 1;
     gfxCommandEncoderCopyTextureToTexture(commandEncoder, &copyDesc);
 }
 } // namespace prev_test::render::renderer::sky

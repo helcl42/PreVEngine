@@ -379,6 +379,7 @@ std::function<void(GfxCommandEncoder)> ImageBufferBuilder::MakeLayerCopyRecorder
             copyDesc.origin = { 0, 0, 0 };
             copyDesc.extent = extent;
             copyDesc.mipLevel = 0;
+            copyDesc.mipLevelCount = 1;
             copyDesc.arrayLayer = layer;
             copyDesc.finalLayout = GFX_TEXTURE_LAYOUT_SHADER_READ_ONLY;
             gfxCommandEncoderCopyBufferToTexture(enc, &copyDesc);
