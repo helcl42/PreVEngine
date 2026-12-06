@@ -1,4 +1,6 @@
 // Selection debug visualization shader
+import common.color_space;
+
 struct SelectionVSParams
 {
     float4x4 modelMatrix;
@@ -37,5 +39,5 @@ VertexOutput vertexMain(VertexInput input)
 [shader("fragment")]
 float4 fragmentMain(VertexOutput input) : SV_Target
 {
-    return uboFS.color;
+    return EncodeColor(uboFS.color);
 }

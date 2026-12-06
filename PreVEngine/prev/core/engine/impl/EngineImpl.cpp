@@ -203,8 +203,7 @@ std::unique_ptr<prev::render::pass::RenderPass> EngineImpl::CreateWindowRenderPa
         : (m_config.colorManaged ? GFX_FORMAT_B8G8R8A8_UNORM_SRGB : GFX_FORMAT_B8G8R8A8_UNORM);
 
     if (m_config.colorManaged && !prev::core::format::IsSrgb(colorFormat)) {
-        LOGW("colorManaged requested but the present surface exposes no sRGB format; falling back to gamma passthrough");
-        m_config.colorManaged = false;
+        LOGW("colorManaged requested but the present surface exposes no sRGB format; the app's shaders apply the sRGB curve");
     }
 
     const GfxTextureLayout colorLayout = m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC;

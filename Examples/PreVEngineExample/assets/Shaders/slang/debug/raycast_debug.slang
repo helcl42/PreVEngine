@@ -1,4 +1,6 @@
 // Raycast debug shader (vertex + geometry + fragment)
+import common.color_space;
+
 // NOTE: Geometry shaders are NOT supported in WGSL target.
 // This shader will only compile to SPIR-V.
 
@@ -140,5 +142,5 @@ void geometryMain(point VSOutput input[1], inout TriangleStream<GSOutput> output
 [shader("fragment")]
 float4 fragmentMain(GSOutput input) : SV_Target
 {
-    return float4(input.finalColor, 1.0);
+    return EncodeColor(float4(input.finalColor, 1.0));
 }

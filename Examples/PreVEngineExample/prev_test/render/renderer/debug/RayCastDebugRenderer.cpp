@@ -12,10 +12,15 @@
 #include <prev/scene/component/NodeComponentHelper.h>
 
 namespace prev_test::render::renderer::debug {
-RayCastDebugRenderer::RayCastDebugRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene)
+namespace {
+    constexpr uint32_t ENCODE_SRGB_CONSTANT_ID{ 0 };
+} // namespace
+
+RayCastDebugRenderer::RayCastDebugRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, bool encodeSrgb)
     : m_device{ device }
     , m_renderPass{ renderPass }
     , m_scene{ scene }
+    , m_encodeSrgb{ encodeSrgb }
 {
 }
 
@@ -55,6 +60,7 @@ void RayCastDebugRenderer::Init()
         .SetAdditiveBlendingEnabled(false)
         .SetPolygonMode(GFX_POLYGON_MODE_FILL)
         .SetCullingMode(GFX_CULL_MODE_NONE)
+        .AddFragmentConstant(ENCODE_SRGB_CONSTANT_ID, m_encodeSrgb)
         .Build();
     // clang-format on
 

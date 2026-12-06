@@ -1,5 +1,6 @@
 // Sun occlusion shader
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -45,5 +46,5 @@ VertexOutput vertexMain(VertexInput input
 [shader("fragment")]
 float4 fragmentMain(VertexOutput input) : SV_Target
 {
-    return float4(1.0, 1.0, 1.0, 0.0);
+    return EncodeColor(float4(1.0, 1.0, 1.0, 0.0));
 }

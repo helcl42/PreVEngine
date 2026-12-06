@@ -1,5 +1,6 @@
 // Skybox shader
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -62,5 +63,5 @@ float4 fragmentMain(VertexOutput input) : SV_Target
     float factor = (input.textureCoord.y - uboFS.lowerLimit.x) / (uboFS.upperLimit.x - uboFS.lowerLimit.x);
     factor = clamp(factor, 0.0, 1.0);
 
-    return lerp(float4(uboFS.fogColor.xyz, 1.0), finalColor, factor);
+    return EncodeColor(lerp(float4(uboFS.fogColor.xyz, 1.0), finalColor, factor));
 }

@@ -1,4 +1,5 @@
 // Hand tracking visualization shader - renders cubes at hand joint positions
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -62,5 +63,5 @@ float4 fragmentMain(Interpolants input) : SV_Target
     float ndotl = max(dot(input.normal, lightDir), 0.0);
     float lighting = 0.4 + 0.6 * ndotl; // ambient + diffuse
 
-    return float4(uboFS.color.rgb * lighting, uboFS.color.a);
+    return EncodeColor(float4(uboFS.color.rgb * lighting, uboFS.color.a));
 }

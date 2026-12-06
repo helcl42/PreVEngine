@@ -20,7 +20,7 @@
 namespace prev_test::render::renderer::animation {
 class AnimationRenderer final : public IRenderer<NormalRenderContext> {
 public:
-    AnimationRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene);
+    AnimationRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, bool encodeSrgb);
 
     ~AnimationRenderer() = default;
 
@@ -152,6 +152,8 @@ private:
     prev::render::pass::RenderPass& m_renderPass;
 
     prev::scene::IScene& m_scene;
+
+    const bool m_encodeSrgb;
 
 private:
     std::unique_ptr<prev::render::shader::Shader> m_shader;

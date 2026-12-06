@@ -1,5 +1,6 @@
 // Font (2D) shader with SDF rendering
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -65,10 +66,10 @@ float4 fragmentMain(Interpolants input) : SV_Target
         float overallAlpha = alpha + (1.0 - alpha) * outlineAlpha;
         float3 overallColor = lerp(uboFS.outlineColor.xyz, uboFS.color.rgb, alpha / overallAlpha);
 
-        return float4(overallColor, overallAlpha * uboFS.color.a);
+        return EncodeColor(float4(overallColor, overallAlpha * uboFS.color.a));
     }
     else
     {
-        return float4(uboFS.color.rgb, alpha * uboFS.color.a);
+        return EncodeColor(float4(uboFS.color.rgb, alpha * uboFS.color.a));
     }
 }

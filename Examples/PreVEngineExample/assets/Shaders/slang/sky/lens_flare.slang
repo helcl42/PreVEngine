@@ -1,5 +1,6 @@
 // Lens flare shader
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -58,5 +59,5 @@ float4 fragmentMain(VertexOutput input) : SV_Target
 {
     float4 color = colorTexture.Sample(colorSampler, input.textureCoord);
     color.a *= uboFS.brightness.x;
-    return color;
+    return EncodeColor(color);
 }

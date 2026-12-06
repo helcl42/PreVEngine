@@ -19,7 +19,7 @@
 namespace prev_test::render::renderer::terrain {
 class TerrainConeStepMappedRenderer final : public IRenderer<NormalRenderContext> {
 public:
-    TerrainConeStepMappedRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene);
+    TerrainConeStepMappedRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, bool encodeSrgb);
 
     ~TerrainConeStepMappedRenderer() = default;
 
@@ -156,6 +156,8 @@ private:
     prev::render::pass::RenderPass& m_renderPass;
 
     prev::scene::IScene& m_scene;
+
+    const bool m_encodeSrgb;
 
 private:
     std::unique_ptr<prev::render::shader::Shader> m_shader;

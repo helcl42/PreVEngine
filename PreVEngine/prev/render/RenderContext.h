@@ -19,7 +19,7 @@ struct RenderContext {
 
     uint32_t viewCount{ 1 };
 
-    bool colorManaged{ false };
+    bool colorManaged{ false }; // the target applies the sRGB curve
 
     RenderContext(const GfxFramebuffer fb, const GfxCommandEncoder ce, const uint32_t frameIndex, const GfxScissorRect& r, const uint32_t viewOffsetArg = 0, const uint32_t viewCountArg = 1, const bool colorManagedArg = false)
         : frameBuffer{ fb }

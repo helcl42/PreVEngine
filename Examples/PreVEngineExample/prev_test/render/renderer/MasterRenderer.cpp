@@ -41,16 +41,18 @@
 #include "../../component/water/IWaterComponent.h"
 #include "../../component/water/WaterCommon.h"
 
+#include <prev/core/Formats.h>
 #include <prev/scene/component/NodeComponentHelper.h>
 #include <prev/util/intersection/Frustum.h>
 
 namespace prev_test::render::renderer {
-MasterRenderer::MasterRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, uint32_t swapchainImageCount, uint32_t viewCount)
+MasterRenderer::MasterRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, uint32_t swapchainImageCount, uint32_t viewCount, bool colorManaged)
     : m_device{ device }
     , m_defaultRenderPass{ renderPass }
     , m_scene{ scene }
     , m_swapchainImageCount{ swapchainImageCount }
     , m_viewCount{ viewCount }
+    , m_encodeSrgb{ colorManaged && !prev::core::format::IsSrgb(renderPass.GetColorFormat()) }
 {
 }
 
@@ -108,37 +110,37 @@ void MasterRenderer::operator()(const prev::input::keyboard::KeyEvent& keyEvent)
 
 void MasterRenderer::InitDefault()
 {
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::water::WaterRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::font::FontRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::font::Font3dRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::water::WaterRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::font::FontRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::font::Font3dRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 #ifdef RENDER_BOUNDING_VOLUMES
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::BoundingVolumeDebugRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::BoundingVolumeDebugRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 #endif
 #ifdef RENDER_RAYCASTS
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::RayCastDebugRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::RayCastDebugRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 #endif
 #ifdef RENDER_SELECTION
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::SelectionDebugRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::SelectionDebugRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 #endif
 #ifdef ENABLE_XR
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::xr::HandTrackingRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::xr::HandTrackingRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 #endif
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SunRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::LensFlareRenderer>(m_device, m_defaultRenderPass, m_scene));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SunRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_defaultRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::LensFlareRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 
     for (auto& renderer : m_defaultRenderers) {
         renderer->Init();
@@ -164,8 +166,8 @@ void MasterRenderer::ShutDownDefault()
 
 void MasterRenderer::InitDebug()
 {
-    // m_debugRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::ShadowMapDebugRenderer>(m_device, m_defaultRenderPass, m_scene));
-    m_debugRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::TextureDebugRenderer>(m_device, m_defaultRenderPass, m_scene));
+    // m_debugRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::ShadowMapDebugRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
+    m_debugRenderers.emplace_back(std::make_unique<prev_test::render::renderer::debug::TextureDebugRenderer>(m_device, m_defaultRenderPass, m_scene, m_encodeSrgb));
 
     for (auto& renderer : m_debugRenderers) {
         renderer->Init();
@@ -228,21 +230,22 @@ void MasterRenderer::ShutDownShadows()
 void MasterRenderer::InitReflection()
 {
     const auto reflectionComponent{ prev::scene::component::NodeComponentHelper::Find<prev_test::component::common::IOffScreenRenderPassComponent>(m_scene.GetRootNode(), { TAG_WATER_REFLECTION_RENDER_COMPONENT }) };
+    const bool encodeSrgb{ false }; // the water samples this texture as linear
 
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
-    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_reflectionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, *reflectionComponent->GetRenderPass(), m_scene, encodeSrgb));
 
     for (auto& renderer : m_reflectionRenderers) {
         renderer->Init();
@@ -269,21 +272,22 @@ void MasterRenderer::ShutDownReflection()
 void MasterRenderer::InitRefraction()
 {
     const auto refractionComponent{ prev::scene::component::NodeComponentHelper::Find<prev_test::component::common::IOffScreenRenderPassComponent>(m_scene.GetRootNode(), { TAG_WATER_REFRACTION_RENDER_COMPONENT }) };
+    const bool encodeSrgb{ false }; // the water samples this texture as linear
 
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
-    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyBoxRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::sky::SkyRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::DefaultRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::TexturelessRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::NormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::normal::ConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainNormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::terrain::TerrainConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationTexturelessRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationNormalMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::animation::AnimationConeStepMappedRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
+    m_refractionRenderers.emplace_back(std::make_unique<prev_test::render::renderer::particle::ParticlesRenderer>(m_device, *refractionComponent->GetRenderPass(), m_scene, encodeSrgb));
 
     for (auto& renderer : m_refractionRenderers) {
         renderer->Init();

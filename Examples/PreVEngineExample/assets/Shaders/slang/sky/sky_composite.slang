@@ -1,5 +1,6 @@
 // Sky composite shader
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -65,6 +66,7 @@ FragmentOutput fragmentMain(VertexOutput input
     output.color = colorTex.Sample(colorSampler, uv);
     output.depth = clamp(depthTex.Sample(depthSampler, uv).r, 0.0, 1.0);
 #endif
+    output.color = EncodeColor(output.color);
 
     return output;
 }

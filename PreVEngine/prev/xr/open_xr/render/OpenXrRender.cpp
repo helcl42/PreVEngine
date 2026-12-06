@@ -391,11 +391,7 @@ void OpenXrRender::CreateSwapchains()
     std::vector<int64_t> formats(formatCount);
     OPENXR_CHECK(xrEnumerateSwapchainFormats(m_session, formatCount, &formatCount, formats.data()), "Failed to enumerate Swapchain Formats");
 
-    // Use the preferred color format if the runtime offers it; otherwise fall back to a supported color
-    // format rather than forcing an unsupported one (which would fail xrCreateSwapchain). If the fallback
-    // isn't sRGB, XrEngineImpl reconciles colorManaged to gamma passthrough so content stays consistent.
-    // If the runtime lacks the preferred format, fall back to a supported one (forcing it fails
-    // xrCreateSwapchain). A non-sRGB fallback is reconciled to gamma passthrough by XrEngineImpl.
+    // The preferred format, else a supported one: an unsupported one fails xrCreateSwapchain
     if (std::find(formats.begin(), formats.end(), static_cast<int64_t>(m_colorFormat)) == formats.cend()) {
         LOGW("OpenXR runtime does not offer the preferred color format; selecting a supported fallback");
         const VkFormat colorFallbacks[]{ VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_B8G8R8A8_SRGB };

@@ -1,5 +1,6 @@
 // Particle billboard shader
 import common.utils;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -79,5 +80,5 @@ float4 fragmentMain(Interpolants input) : SV_Target
 {
     float4 stage1Color = colorTexture.Sample(colorSampler, input.currentStageTextureCoord);
     float4 stage2Color = colorTexture.Sample(colorSampler, input.nextStageTextureCoord);
-    return uboFS.color * lerp(stage1Color, stage2Color, input.currentNextStageBlendFactor);
+    return EncodeColor(uboFS.color * lerp(stage1Color, stage2Color, input.currentNextStageBlendFactor));
 }

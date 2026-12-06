@@ -63,6 +63,8 @@ struct WaterFSParams_std140_0
 
 @binding(13) @group(0) var normalMapSampler_0 : sampler;
 
+@id(0) override ENCODE_SRGB_0 : bool = false;
+
 fn GetShadowRawInternal_0( depthTexture_1 : texture_2d_array<f32>,  depthSampler_1 : sampler,  shadowCoord_0 : vec4<f32>,  shadowCoordOffset_0 : vec2<f32>,  cascadeIndex_0 : u32,  depthBias_0 : f32,  useReverseDepth_1 : u32) -> f32
 {
     var _S1 : f32 = shadowCoord_0.z;
@@ -136,6 +138,16 @@ fn LinearizeDepth_0( depth_1 : f32,  zNear_0 : f32,  zFar_0 : f32) -> f32
     return zNear_0 * zFar_0 / (zFar_0 + depth_1 * (zNear_0 - zFar_0));
 }
 
+fn EncodeColor_0( color_1 : vec4<f32>) -> vec4<f32>
+{
+    if(!ENCODE_SRGB_0)
+    {
+        return color_1;
+    }
+    var _S5 : vec3<f32> = color_1.xyz;
+    return vec4<f32>(select(vec3<f32>(1.0549999475479126f) * pow(_S5, vec3<f32>(0.4166666567325592f)) - vec3<f32>(0.05499999970197678f), _S5 * vec3<f32>(12.92000007629394531f), _S5 <= vec3<f32>(0.00313080009073019f)), color_1.w);
+}
+
 struct pixelOutput_0
 {
     @location(0) output_0 : vec4<f32>,
@@ -151,14 +163,14 @@ struct pixelInput_0
     @location(5) visibility_0 : f32,
 };
 
-fn GetShadow_0( _S5 : texture_2d_array<f32>,  _S6 : sampler,  _S7 : vec3<f32>,  _S8 : vec3<f32>,  _S9 : f32,  _S10 : vec4<f32>) -> f32
+fn GetShadow_0( _S6 : texture_2d_array<f32>,  _S7 : sampler,  _S8 : vec3<f32>,  _S9 : vec3<f32>,  _S10 : f32,  _S11 : vec4<f32>) -> f32
 {
     var shadow_1 : f32;
     if((uboFS_0.shadows_0.enabled_0) != u32(0))
     {
         var cascadeIndex_3 : u32 = u32(0);
         var i_0 : u32 = u32(0);
-        shadow_1 = _S9;
+        shadow_1 = _S10;
         for(;;)
         {
             if(i_0 < u32(3))
@@ -172,7 +184,7 @@ fn GetShadow_0( _S5 : texture_2d_array<f32>,  _S6 : sampler,  _S7 : vec3<f32>,  
             var bias_0 : f32;
             if((uboFS_0.shadows_0.useReverseDepth_0) != u32(0))
             {
-                if((_S7.z) > (uboFS_0.shadows_0.cascades_0.data_1[i_0].split_0.x))
+                if((_S8.z) > (uboFS_0.shadows_0.cascades_0.data_1[i_0].split_0.x))
                 {
                     var bias_1 : f32 = shadow_1 / 1.5f;
                     cascadeIndex_4 = i_0 + u32(1);
@@ -186,7 +198,7 @@ fn GetShadow_0( _S5 : texture_2d_array<f32>,  _S6 : sampler,  _S7 : vec3<f32>,  
             }
             else
             {
-                if((_S7.z) < (uboFS_0.shadows_0.cascades_0.data_1[i_0].split_0.x))
+                if((_S8.z) < (uboFS_0.shadows_0.cascades_0.data_1[i_0].split_0.x))
                 {
                     var bias_2 : f32 = shadow_1 / 1.5f;
                     cascadeIndex_4 = i_0 + u32(1);
@@ -198,13 +210,13 @@ fn GetShadow_0( _S5 : texture_2d_array<f32>,  _S6 : sampler,  _S7 : vec3<f32>,  
                     bias_0 = shadow_1;
                 }
             }
-            var _S11 : u32 = i_0 + u32(1);
+            var _S12 : u32 = i_0 + u32(1);
             cascadeIndex_3 = cascadeIndex_4;
-            i_0 = _S11;
+            i_0 = _S12;
             shadow_1 = bias_0;
         }
-        var shadowCoord_3 : vec4<f32> = (((vec4<f32>(_S8, 1.0f)) * (mat4x4<f32>(uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(3)]))));
-        shadow_1 = GetShadowSingle_0(_S5, _S6, shadowCoord_3 / vec4<f32>(shadowCoord_3.w), cascadeIndex_3, shadow_1, uboFS_0.shadows_0.useReverseDepth_0, _S10);
+        var shadowCoord_3 : vec4<f32> = (((vec4<f32>(_S9, 1.0f)) * (mat4x4<f32>(uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(0)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(1)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(2)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(0)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(1)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(2)][i32(3)], uboFS_0.shadows_0.cascades_0.data_1[cascadeIndex_3].viewProjectionMatrix_0.data_0[i32(3)][i32(3)]))));
+        shadow_1 = GetShadowSingle_0(_S6, _S7, shadowCoord_3 / vec4<f32>(shadowCoord_3.w), cascadeIndex_3, shadow_1, uboFS_0.shadows_0.useReverseDepth_0, _S11);
     }
     else
     {
@@ -214,34 +226,34 @@ fn GetShadow_0( _S5 : texture_2d_array<f32>,  _S6 : sampler,  _S7 : vec3<f32>,  
 }
 
 @fragment
-fn fragmentMain( _S12 : pixelInput_0, @builtin(position) position_1 : vec4<f32>) -> pixelOutput_0
+fn fragmentMain( _S13 : pixelInput_0, @builtin(position) position_1 : vec4<f32>) -> pixelOutput_0
 {
-    var _S13 : f32 = GetShadow_0(depthTexture_0, depthSampler_0, _S12.viewPosition_0, _S12.worldPosition_0, 0.00499999988824129f, position_1);
+    var _S14 : f32 = GetShadow_0(depthTexture_0, depthSampler_0, _S13.viewPosition_0, _S13.worldPosition_0, 0.00499999988824129f, position_1);
     var shadow_2 : f32;
-    if(_S13 < 0.99900001287460327f)
+    if(_S14 < 0.99900001287460327f)
     {
         shadow_2 = 0.0f;
     }
     else
     {
-        shadow_2 = _S13;
+        shadow_2 = _S14;
     }
     var normalizedDeviceSpaceCoord_0 : vec2<f32> = position_1.xy / uboFS_0.viewportSize_0.xy;
-    var _S14 : f32 = normalizedDeviceSpaceCoord_0.x;
-    var _S15 : f32 = normalizedDeviceSpaceCoord_0.y;
-    var refractTexCoord_0 : vec2<f32> = vec2<f32>(_S14, _S15);
+    var _S15 : f32 = normalizedDeviceSpaceCoord_0.x;
+    var _S16 : f32 = normalizedDeviceSpaceCoord_0.y;
+    var refractTexCoord_0 : vec2<f32> = vec2<f32>(_S15, _S16);
     var waterDepth_0 : f32 = LinearizeDepth_0((textureSample((depthMapTexture_0), (depthMapSampler_0), (refractTexCoord_0))).x, uboFS_0.nearFarClippinPlane_0.x, uboFS_0.nearFarClippinPlane_0.y) - LinearizeDepth_0(position_1.z, uboFS_0.nearFarClippinPlane_0.x, uboFS_0.nearFarClippinPlane_0.y);
-    var distortedTexCoords_0 : vec2<f32> = (textureSample((dudvMapTexture_0), (dudvMapSampler_0), (vec2<f32>(_S12.textureCoord_0.x + uboFS_0.moveFactor_0, _S12.textureCoord_0.y)))).xy * vec2<f32>(0.10000000149011612f);
-    var distortedTexCoords_1 : vec2<f32> = _S12.textureCoord_0 + vec2<f32>(distortedTexCoords_0.x, distortedTexCoords_0.y + uboFS_0.moveFactor_0);
+    var distortedTexCoords_0 : vec2<f32> = (textureSample((dudvMapTexture_0), (dudvMapSampler_0), (vec2<f32>(_S13.textureCoord_0.x + uboFS_0.moveFactor_0, _S13.textureCoord_0.y)))).xy * vec2<f32>(0.10000000149011612f);
+    var distortedTexCoords_1 : vec2<f32> = _S13.textureCoord_0 + vec2<f32>(distortedTexCoords_0.x, distortedTexCoords_0.y + uboFS_0.moveFactor_0);
     var totalDistortion_0 : vec2<f32> = ((textureSample((dudvMapTexture_0), (dudvMapSampler_0), (distortedTexCoords_1))).xy * vec2<f32>(2.0f) - vec2<f32>(1.0f)) * vec2<f32>(0.03999999910593033f) * vec2<f32>(clamp(waterDepth_0 / 12.0f, 0.0f, 1.0f));
-    var _S16 : vec2<f32> = vec2<f32>(0.00100000004749745f);
-    var _S17 : vec2<f32> = vec2<f32>(0.99900001287460327f);
+    var _S17 : vec2<f32> = vec2<f32>(0.00100000004749745f);
+    var _S18 : vec2<f32> = vec2<f32>(0.99900001287460327f);
     var normalMapColor_0 : vec4<f32> = (textureSample((normalMapTexture_0), (normalMapSampler_0), (distortedTexCoords_1)));
     var normal_0 : vec3<f32> = normalize(vec3<f32>(normalMapColor_0.x * 2.0f - 1.0f, normalMapColor_0.y * 3.0f, normalMapColor_0.z * 2.0f - 1.0f));
-    var viewVector_0 : vec3<f32> = normalize(_S12.toCameraVector_0);
-    var outColor_0 : vec4<f32> = clamp(mix(mix((textureSample((reflectionTexture_0), (reflectionSampler_0), (clamp(vec2<f32>(_S14, 1.0f - _S15) + totalDistortion_0, _S16, _S17)))), (textureSample((refractionTexture_0), (refractionSampler_0), (clamp(refractTexCoord_0 + totalDistortion_0, _S16, _S17)))), vec4<f32>(clamp(pow(dot(viewVector_0, normal_0), 0.69999998807907104f), 0.00100000004749745f, 0.99900001287460327f))), uboFS_0.waterColor_0 * vec4<f32>(shadow_2), vec4<f32>(0.20000000298023224f)) + vec4<f32>(uboFS_0.light_0.color_0.xyz * vec3<f32>(pow(max(dot(reflect(normalize((vec3<f32>(0) - uboFS_0.light_0.position_0.xyz - _S12.worldPosition_0.xyz)), normal_0), viewVector_0), 0.0f), 20.0f)) * vec3<f32>(0.44999998807907104f) * vec3<f32>(clamp(waterDepth_0 / 5.0f, 0.0f, 1.0f)), 1.0f), vec4<f32>(0.0f), vec4<f32>(1.0f));
+    var viewVector_0 : vec3<f32> = normalize(_S13.toCameraVector_0);
+    var outColor_0 : vec4<f32> = clamp(mix(mix((textureSample((reflectionTexture_0), (reflectionSampler_0), (clamp(vec2<f32>(_S15, 1.0f - _S16) + totalDistortion_0, _S17, _S18)))), (textureSample((refractionTexture_0), (refractionSampler_0), (clamp(refractTexCoord_0 + totalDistortion_0, _S17, _S18)))), vec4<f32>(clamp(pow(dot(viewVector_0, normal_0), 0.69999998807907104f), 0.00100000004749745f, 0.99900001287460327f))), uboFS_0.waterColor_0 * vec4<f32>(shadow_2), vec4<f32>(0.20000000298023224f)) + vec4<f32>(uboFS_0.light_0.color_0.xyz * vec3<f32>(pow(max(dot(reflect(normalize((vec3<f32>(0) - uboFS_0.light_0.position_0.xyz - _S13.worldPosition_0.xyz)), normal_0), viewVector_0), 0.0f), 20.0f)) * vec3<f32>(0.44999998807907104f) * vec3<f32>(clamp(waterDepth_0 / 5.0f, 0.0f, 1.0f)), 1.0f), vec4<f32>(0.0f), vec4<f32>(1.0f));
     outColor_0[i32(3)] = clamp(waterDepth_0 / 5.0f, 0.0f, 1.0f);
-    var _S18 : pixelOutput_0 = pixelOutput_0( outColor_0 );
-    return _S18;
+    var _S19 : pixelOutput_0 = pixelOutput_0( EncodeColor_0(outColor_0) );
+    return _S19;
 }
 

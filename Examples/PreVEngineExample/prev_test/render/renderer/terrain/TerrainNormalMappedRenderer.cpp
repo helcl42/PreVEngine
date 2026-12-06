@@ -19,14 +19,16 @@
 
 namespace prev_test::render::renderer::terrain {
 namespace {
+    constexpr uint32_t ENCODE_SRGB_CONSTANT_ID{ 0 };
     constexpr uint32_t COLOR_INDEX{ 0 };
     constexpr uint32_t NORMAL_INDEX{ 1 };
 } // namespace
 
-TerrainNormalMappedRenderer::TerrainNormalMappedRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene)
+TerrainNormalMappedRenderer::TerrainNormalMappedRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, bool encodeSrgb)
     : m_device{ device }
     , m_renderPass{ renderPass }
     , m_scene{ scene }
+    , m_encodeSrgb{ encodeSrgb }
 {
 }
 
@@ -72,6 +74,7 @@ void TerrainNormalMappedRenderer::Init()
         .SetAdditiveBlendingEnabled(false)
         .SetPolygonMode(GFX_POLYGON_MODE_FILL)
         .SetCullingMode(GFX_CULL_MODE_BACK)
+        .AddFragmentConstant(ENCODE_SRGB_CONSTANT_ID, m_encodeSrgb)
         .Build();
     // clang-format on
 

@@ -17,7 +17,7 @@
 namespace prev_test::render::renderer {
 class MasterRenderer final : public prev::render::IRootRenderer {
 public:
-    MasterRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, uint32_t swapchainImageCount, uint32_t viewCount);
+    MasterRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, uint32_t swapchainImageCount, uint32_t viewCount, bool colorManaged);
 
     ~MasterRenderer() = default;
 
@@ -87,6 +87,8 @@ private:
     uint32_t m_swapchainImageCount;
 
     uint32_t m_viewCount;
+
+    bool m_encodeSrgb;
 
 private:
     // Default

@@ -32,7 +32,7 @@ struct Config {
 
     prev::window::WindowSystem windowSystem{ prev::window::WindowSystem::Auto }; // Headless opens no window
 
-    bool colorManaged{ false };
+    bool colorManaged{ false }; // linear content shown in sRGB: by the target's format, else by the app's shaders
 
     bool fullScreen{ false };
 

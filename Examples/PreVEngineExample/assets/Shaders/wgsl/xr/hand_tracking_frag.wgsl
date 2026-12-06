@@ -4,6 +4,18 @@ struct HandTrackingFSParams_std140_0
 };
 
 @binding(1) @group(0) var<uniform> uboFS_0 : HandTrackingFSParams_std140_0;
+@id(0) override ENCODE_SRGB_0 : bool = false;
+
+fn EncodeColor_0( color_1 : vec4<f32>) -> vec4<f32>
+{
+    if(!ENCODE_SRGB_0)
+    {
+        return color_1;
+    }
+    var _S1 : vec3<f32> = color_1.xyz;
+    return vec4<f32>(select(vec3<f32>(1.0549999475479126f) * pow(_S1, vec3<f32>(0.4166666567325592f)) - vec3<f32>(0.05499999970197678f), _S1 * vec3<f32>(12.92000007629394531f), _S1 <= vec3<f32>(0.00313080009073019f)), color_1.w);
+}
+
 struct pixelOutput_0
 {
     @location(0) output_0 : vec4<f32>,
@@ -16,9 +28,9 @@ struct pixelInput_0
 };
 
 @fragment
-fn fragmentMain( _S1 : pixelInput_0, @builtin(position) position_0 : vec4<f32>) -> pixelOutput_0
+fn fragmentMain( _S2 : pixelInput_0, @builtin(position) position_0 : vec4<f32>) -> pixelOutput_0
 {
-    var _S2 : pixelOutput_0 = pixelOutput_0( vec4<f32>(uboFS_0.color_0.xyz * vec3<f32>((0.40000000596046448f + 0.60000002384185791f * max(dot(_S1.normal_0, normalize(vec3<f32>(0.5f, 1.0f, 0.30000001192092896f))), 0.0f))), uboFS_0.color_0.w) );
-    return _S2;
+    var _S3 : pixelOutput_0 = pixelOutput_0( EncodeColor_0(vec4<f32>(uboFS_0.color_0.xyz * vec3<f32>((0.40000000596046448f + 0.60000002384185791f * max(dot(_S2.normal_0, normalize(vec3<f32>(0.5f, 1.0f, 0.30000001192092896f))), 0.0f))), uboFS_0.color_0.w)) );
+    return _S3;
 }
 

@@ -202,17 +202,15 @@ void XrEngineImpl::ResetDevice()
 
 void XrEngineImpl::ResetRenderPass()
 {
-    // The content is color managed only where the session's format is sRGB as well (WebXR's is not)
-    if (m_config.colorManaged && !prev::core::format::IsSrgb(m_xr->GetColorFormat())) {
-        LOGW("colorManaged requested but the XR runtime provides no sRGB swapchain format; falling back to gamma passthrough");
-        m_config.colorManaged = false;
-    }
     m_renderPass = UsesWindowSurface() ? CreateWindowRenderPass(1) : CreateXrRenderPass(); // a headset app draws only to its session
 }
 
 std::unique_ptr<prev::render::pass::RenderPass> XrEngineImpl::CreateXrRenderPass()
 {
     const GfxFormat colorFormat{ m_xr->GetColorFormat() };
+    if (m_config.colorManaged && !prev::core::format::IsSrgb(colorFormat)) {
+        LOGW("colorManaged requested but the XR runtime provides no sRGB swapchain format; the app's shaders apply the sRGB curve");
+    }
     const GfxTextureLayout colorLayout{ m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC };
     const GfxFormat depthFormat{ m_xr->GetDepthFormat() };
     const uint32_t viewCount{ GetPassViewCount() };

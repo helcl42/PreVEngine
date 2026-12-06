@@ -1,4 +1,6 @@
 // Bounding volume debug visualization shader
+import common.color_space;
+
 struct BoundingVolumeVSParams
 {
     float4x4 modelMatrix;
@@ -44,5 +46,5 @@ float4 fragmentMain(VertexOutput input) : SV_Target
     {
         resultColor = uboFS.selectedColor;
     }
-    return resultColor;
+    return EncodeColor(resultColor);
 }

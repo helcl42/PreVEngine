@@ -1,4 +1,6 @@
 // Shadow map debug visualization shader
+import common.color_space;
+
 struct PushConsts
 {
     uint cascadeIndex;
@@ -43,5 +45,5 @@ float4 fragmentMain(VertexOutput input) : SV_Target
     float depth = depthTexture.Sample(depthSampler, float3(input.textureCoord, float(pushConsts.cascadeIndex))).r;
     float linearDepth = LinearizeDepth(pushConsts.nearClippingPlane, pushConsts.farClippingPlane, depth);
     float value = 1.0 - linearDepth;
-    return float4(value, value, value, 1.0);
+    return EncodeColor(float4(value, value, value, 1.0));
 }

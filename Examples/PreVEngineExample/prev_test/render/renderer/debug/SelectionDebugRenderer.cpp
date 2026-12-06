@@ -15,10 +15,15 @@
 #include <prev/util/MathUtils.h>
 
 namespace prev_test::render::renderer::debug {
-SelectionDebugRenderer::SelectionDebugRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene)
+namespace {
+    constexpr uint32_t ENCODE_SRGB_CONSTANT_ID{ 0 };
+} // namespace
+
+SelectionDebugRenderer::SelectionDebugRenderer(prev::core::device::Device& device, prev::render::pass::RenderPass& renderPass, prev::scene::IScene& scene, bool encodeSrgb)
     : m_device{ device }
     , m_renderPass{ renderPass }
     , m_scene{ scene }
+    , m_encodeSrgb{ encodeSrgb }
 {
 }
 
@@ -56,6 +61,7 @@ void SelectionDebugRenderer::Init()
         .SetAdditiveBlendingEnabled(false)
         .SetPolygonMode(m_device.HasExtension(GFX_DEVICE_EXTENSION_NON_SOLID_FILL) ? GFX_POLYGON_MODE_LINE : GFX_POLYGON_MODE_FILL)
         .SetCullingMode(GFX_CULL_MODE_BACK)
+        .AddFragmentConstant(ENCODE_SRGB_CONSTANT_ID, m_encodeSrgb)
         .Build();
     // clang-format on
 

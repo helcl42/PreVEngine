@@ -1,6 +1,7 @@
 // Water shader with reflection/refraction
 import common.utils;
 import common.shadows;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -182,5 +183,5 @@ float4 fragmentMain(Interpolants input
 
     float4 outColor = baseResultColor;
     outColor.a = clamp(waterDepth / 5.0, 0.0, 1.0);
-    return outColor;
+    return EncodeColor(outColor);
 }

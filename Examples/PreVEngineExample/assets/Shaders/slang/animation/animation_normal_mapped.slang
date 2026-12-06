@@ -4,6 +4,7 @@ import common.common;
 import common.lights;
 import common.shadows;
 import common.normal_mapping;
+import common.color_space;
 
 #ifndef MAX_PER_PASS_VIEW_COUNT
 #define MAX_PER_PASS_VIEW_COUNT 1
@@ -167,5 +168,5 @@ float4 fragmentMain(Interpolants input) : SV_Target
         resultColor = lerp(resultColor, uboFS.selectedColor, 0.5);
     }
 
-    return resultColor;
+    return EncodeColor(resultColor);
 }

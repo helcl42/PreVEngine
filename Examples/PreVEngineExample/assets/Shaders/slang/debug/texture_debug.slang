@@ -1,4 +1,6 @@
 // Texture debug visualization shader
+import common.color_space;
+
 [[vk::binding(0)]] Texture2D imageTexture;
 [[vk::binding(1)]] SamplerState imageSampler;
 
@@ -27,5 +29,5 @@ VertexOutput vertexMain(VertexInput input)
 [shader("fragment")]
 float4 fragmentMain(VertexOutput input) : SV_Target
 {
-    return imageTexture.Sample(imageSampler, input.textureCoord);
+    return EncodeColor(imageTexture.Sample(imageSampler, input.textureCoord));
 }
