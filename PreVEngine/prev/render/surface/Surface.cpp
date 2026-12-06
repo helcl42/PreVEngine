@@ -52,15 +52,14 @@ GfxFormat Surface::GetPreferredFormat(GfxAdapter adapter, bool preferSrgb) const
     if (formats.empty()) {
         throw std::runtime_error("No supported surface formats found for the GPU");
     }
-    // Prefer an 8-bit format in the requested space (sRGB if preferSrgb, else UNORM), skipping the HDR
-    // float format some drivers list first (no output path targets it). Fall back to the driver's first.
+    // The surface's first 8-bit format in the requested space, in its own order (past an HDR format some drivers list first)
     static constexpr std::array<GfxFormat, 2> srgbFormats{ GFX_FORMAT_B8G8R8A8_UNORM_SRGB, GFX_FORMAT_R8G8B8A8_UNORM_SRGB };
     static constexpr std::array<GfxFormat, 2> unormFormats{ GFX_FORMAT_B8G8R8A8_UNORM, GFX_FORMAT_R8G8B8A8_UNORM };
     const std::array<GfxFormat, 2>& preferredFormats{ preferSrgb ? srgbFormats : unormFormats };
-    for (const GfxFormat preferred : preferredFormats) {
-        if (std::find(formats.begin(), formats.end(), preferred) != formats.end()) {
-            LOGI("Preferred surface format found: %d", preferred);
-            return preferred;
+    for (const GfxFormat format : formats) {
+        if (std::find(preferredFormats.begin(), preferredFormats.end(), format) != preferredFormats.end()) {
+            LOGI("Preferred surface format found: %d", format);
+            return format;
         }
     }
     LOGW("Preferred surface format not found, using first supported format: %d", formats[0]);
