@@ -23,6 +23,8 @@ public:
     void operator()(const prev::xr::HandControllersEvent& event);
 
     void operator()(const prev::xr::XrPassthroughChangedEvent& event);
+
+    void operator()(const prev::xr::XrSessionChangedEvent& event);
 #endif
 
 protected:
@@ -42,9 +44,13 @@ private:
 
     prev::event::EventHandler<SandboxApp, prev::xr::XrPassthroughChangedEvent> m_passthroughChangedHandler{ *this };
 
+    prev::event::EventHandler<SandboxApp, prev::xr::XrSessionChangedEvent> m_sessionChangedHandler{ *this };
+
     bool m_arEnabled{ false }; // actual mode; seeded from Config::xrMode, then synced from XrPassthroughChangedEvent
 
     bool m_passthroughComboWasDown{ false };
+
+    bool m_sessionRunning{ false };
 #endif
 };
 } // namespace sandbox

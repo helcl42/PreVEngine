@@ -16,9 +16,22 @@ public:
     ~WebXrCore() = default;
 
 public:
-    void CreateSession(GfxDevice device);
+    // The device sessions draw with
+    void UpdateGraphicsBinding(GfxDevice device);
+
+    // The page's Enter VR / AR buttons; each starts a session as CreateSession does
+    void InstallEnterButtons();
+
+    // Browsers start a session only shortly after a user gesture
+    bool CreateSession(bool ar);
+
+    void RequestSessionExit();
 
     void DestroySession();
+
+    bool HasSession() const;
+
+    bool IsSessionEnded() const;
 
     bool IsSessionRunning() const;
 
@@ -33,6 +46,8 @@ public:
 
 private:
     std::function<bool()> m_frameCallback{}; // engine tick; false => stop the loop
+
+    void* m_nativeDevice{};
 };
 } // namespace prev::xr::web_xr::core
 

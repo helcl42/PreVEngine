@@ -32,11 +32,19 @@ public:
 
     virtual void UpdateGraphicsBinding(GfxInstance instance, GfxAdapter adapter, GfxDevice device, GfxQueue queue) = 0;
 
-    virtual void CreateSession() = 0;
+    // OpenXR creates the session; WebXR asks the browser, which starts it later. False when refused.
+    virtual bool CreateSession() = 0;
 
+    // Ends the session if it still runs, and releases it.
     virtual void DestroySession() = 0;
 
-    // WebXR: the user enters and leaves the session (Enter VR/AR), and the engine draws to the window in between.
+    // Asks the session to end; IsExitRequested() follows.
+    virtual void RequestSessionExit() = 0;
+
+    // From the session's start (WebXR: also from the page's Enter VR / AR button) until DestroySession.
+    virtual bool HasSession() const = 0;
+
+    // A window between sessions (WebXR, desktop OpenXR); none for a headset app.
     virtual bool IsSessionOptional() const = 0;
 
     virtual bool IsSessionRunning() const = 0;
@@ -44,7 +52,7 @@ public:
     // The session takes input (OpenXR FOCUSED; WebXR visibilityState 'visible'): not while e.g. the system menu is over it.
     virtual bool IsSessionFocused() const = 0;
 
-    // OpenXR: the runtime wants the app to quit (e.g. Quit in the system menu); a browser never asks.
+    // The session is over (ended, quit by the system, or lost): to be destroyed.
     virtual bool IsExitRequested() const = 0;
 
     virtual void PollEvents() = 0;

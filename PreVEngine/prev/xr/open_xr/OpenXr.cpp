@@ -53,15 +53,18 @@ GfxAdapter OpenXr::GetAdapter(GfxInstance instance) const
     return m_core->GetAdapter(instance);
 }
 
-void OpenXr::CreateSession()
+bool OpenXr::CreateSession()
 {
-    m_core->CreateSession(m_render->GetGraphicsBinding(), m_render->GetViewConfiguration());
+    if (!m_core->CreateSession(m_render->GetGraphicsBinding(), m_render->GetViewConfiguration())) {
+        return false;
+    }
 
     m_render->OnSessionCreate(m_core->GetSession());
     m_input->OnSessionCreate(m_core->GetSession());
 
     m_render->OnReferenceSpaceCreate(m_core->GetReferenceSpace());
     m_input->OnReferenceSpaceCreate(m_core->GetReferenceSpace());
+    return true;
 }
 
 void OpenXr::DestroySession()
@@ -75,9 +78,24 @@ void OpenXr::DestroySession()
     m_core->DestroySession();
 }
 
+void OpenXr::RequestSessionExit()
+{
+    m_core->RequestSessionExit();
+}
+
+bool OpenXr::HasSession() const
+{
+    return m_core->GetSession() != XR_NULL_HANDLE;
+}
+
+// Immersive only on a headset; on a desktop the app starts in its window
 bool OpenXr::IsSessionOptional() const
 {
+#if defined(TARGET_PLATFORM_ANDROID)
     return false;
+#else
+    return true;
+#endif
 }
 
 bool OpenXr::IsSessionRunning() const
@@ -143,19 +161,17 @@ float OpenXr::GetCurrentDeltaTime() const
     return m_render->GetCurrentDeltaTime();
 }
 
+// Paced by xrWaitFrame, the window's present, or BeginFrame's idle wait
 void OpenXr::RunFrameLoop(const std::function<bool()>& tick)
 {
-    // Frame pacing comes from the runtime (xrWaitFrame in BeginFrame) - only while a session runs.
     while (tick()) {
-        if (!m_core->IsSessionRunning()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds{ 10 }); // idle (e.g. headset off): poll, don't spin
-        }
     }
 }
 
 bool OpenXr::BeginFrame()
 {
     if (!m_core->IsSessionRunning()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{ 10 }); // idle (e.g. headset off): poll, don't spin
         return false;
     }
     return m_render->BeginFrame();

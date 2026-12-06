@@ -33,9 +33,13 @@ public:
 
     GfxAdapter GetAdapter(GfxInstance instance) const override;
 
-    void CreateSession() override;
+    bool CreateSession() override;
 
     void DestroySession() override;
+
+    void RequestSessionExit() override;
+
+    bool HasSession() const override;
 
     bool IsSessionOptional() const override;
 

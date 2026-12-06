@@ -19,8 +19,8 @@
 #include "../../../xr/XrSwapchain.h"
 
 namespace prev::core::engine::impl {
-XrEngineImpl::XrEngineImpl(const Config& config)
-    : EngineImpl(config)
+XrEngineImpl::XrEngineImpl(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory)
+    : EngineImpl(config, sceneFactory, rootRendererFactory)
 {
 }
 
@@ -37,6 +37,11 @@ uint32_t XrEngineImpl::GetViewCount() const
 prev::render::swapchain::ISwapchain& XrEngineImpl::GetSwapchain() const
 {
     return IsDrawingToWindow() ? *m_windowSwapchain : *m_xrSwapchain;
+}
+
+prev::render::pass::RenderPass& XrEngineImpl::GetRenderPass() const
+{
+    return m_xrRenderPass ? *m_xrRenderPass : *m_renderPass;
 }
 
 std::unique_ptr<prev::time::ITimeProvider> XrEngineImpl::CreateTimeProvider() const
@@ -57,11 +62,17 @@ void XrEngineImpl::Init()
     }
     ResetDevice();
 
-    m_xr->CreateSession();
+    if (!m_xr->IsSessionOptional() && !m_xr->CreateSession()) { // a headset app is immersive from the start
+        throw std::runtime_error("The XR runtime refused the session");
+    }
 
     ResetRenderPass();
-    ResetXrSwapchain();
     ResetSwapchain();
+    if (m_xr->HasSession()) {
+        ResetXrSwapchain();
+    }
+    ResetScene();
+    ResetRootRenderer();
 }
 
 void XrEngineImpl::ShutDown()
@@ -85,9 +96,12 @@ void XrEngineImpl::ShutDown()
     m_time.reset();
 
     if (m_xr) {
-        m_xr->DestroySession();
+        if (m_xr->HasSession()) {
+            m_xr->DestroySession();
+        }
         m_xr.reset();
     }
+    m_xrRenderPass.reset();
 }
 
 bool XrEngineImpl::Update()
@@ -95,9 +109,8 @@ bool XrEngineImpl::Update()
     bool result{ m_window->ProcessEvents() };
     m_gamepadManager->Update();
     m_xr->PollEvents();
-    if (m_xr->IsExitRequested()) {
-        m_window->Close(); // the same door as the game's Quit: on Android the activity finishes first
-    }
+    ApplySessionRequest();
+    FollowSession();
     UpdateSessionState();
     m_time->Update();
     return result;
@@ -130,15 +143,15 @@ bool XrEngineImpl::EndFrame()
 
 void XrEngineImpl::RunFrameLoop(const std::function<bool()>& tick)
 {
-    m_xr->RunFrameLoop(tick); // OpenXR: runs every frame until the app quits; WebXR: only arms the session's frame callback
-    if (m_xr->IsSessionOptional()) {
-        RunWindowFrameLoop([this, tick]() { // the window ticks the game while no session runs
-            if (m_xr->IsSessionRunning()) {
-                return true;
-            }
-            return tick();
-        });
-    }
+    m_xr->RunFrameLoop(tick); // OpenXR: every frame until the app quits; WebXR: arms the session's frames and returns
+#ifdef __EMSCRIPTEN__
+    RunWindowFrameLoop([this, tick]() { // web loops are callbacks: the window's ticks the app between sessions
+        if (m_xr->IsSessionRunning()) {
+            return true;
+        }
+        return tick();
+    });
+#endif
 }
 
 void XrEngineImpl::ResetInstance()
@@ -189,36 +202,38 @@ void XrEngineImpl::ResetDevice()
 
 void XrEngineImpl::ResetRenderPass()
 {
-    const auto colorFormat = m_xr->GetColorFormat();
-    const auto depthFormat = m_xr->GetDepthFormat();
-
-    // Same reconciliation as the surface path: color management holds only if the actually-selected XR
-    // color format is sRGB. CreateSession ran first, so GetColorFormat() reflects any runtime fallback.
-    if (m_config.colorManaged && !prev::core::format::IsSrgb(colorFormat)) {
+    // The content is color managed only where the session's format is sRGB as well (WebXR's is not)
+    if (m_config.colorManaged && !prev::core::format::IsSrgb(m_xr->GetColorFormat())) {
         LOGW("colorManaged requested but the XR runtime provides no sRGB swapchain format; falling back to gamma passthrough");
         m_config.colorManaged = false;
     }
-    const GfxTextureLayout colorLayout = m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC;
-    const uint32_t viewCount = GetPassViewCount();
-    const bool storeColor = true;
-    const bool storeDepth = m_xr->HasDepthImages();
-    if (m_config.samplesCount > 1 && storeDepth && !m_device->HasExtension(GFX_DEVICE_EXTENSION_DEPTH_STENCIL_RESOLVE)) {
-        LOGW("XR depth with MSAA needs depth resolve, which the device does not support; falling back to no MSAA");
-        m_config.samplesCount = 1;
-    }
-    const GfxSampleCount sampleCount = static_cast<GfxSampleCount>(m_config.samplesCount);
+    m_renderPass = UsesWindowSurface() ? CreateWindowRenderPass(1) : CreateXrRenderPass(); // a headset app draws only to its session
+}
 
-    if (m_config.samplesCount > 1) {
-        m_renderPass = CreateDefaultMultisampledRenderPass(*m_device, colorFormat, colorLayout, depthFormat, sampleCount, viewCount, storeColor, storeDepth);
-    } else {
-        m_renderPass = CreateDefaultRenderPass(*m_device, colorFormat, colorLayout, depthFormat, viewCount, storeColor, storeDepth);
+std::unique_ptr<prev::render::pass::RenderPass> XrEngineImpl::CreateXrRenderPass()
+{
+    const GfxFormat colorFormat{ m_xr->GetColorFormat() };
+    const GfxTextureLayout colorLayout{ m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC };
+    const GfxFormat depthFormat{ m_xr->GetDepthFormat() };
+    const uint32_t viewCount{ GetPassViewCount() };
+    const bool storeColor{ true };
+    const bool storeDepth{ m_xr->HasDepthImages() };
+    uint32_t samplesCount{ m_config.samplesCount };
+    if (samplesCount > 1 && storeDepth && !m_device->HasExtension(GFX_DEVICE_EXTENSION_DEPTH_STENCIL_RESOLVE)) {
+        LOGW("XR depth with MSAA needs depth resolve, which the device does not support; falling back to no MSAA");
+        samplesCount = 1;
     }
+
+    if (samplesCount > 1) {
+        return CreateDefaultMultisampledRenderPass(*m_device, colorFormat, colorLayout, depthFormat, static_cast<GfxSampleCount>(samplesCount), viewCount, storeColor, storeDepth);
+    }
+    return CreateDefaultRenderPass(*m_device, colorFormat, colorLayout, depthFormat, viewCount, storeColor, storeDepth);
 }
 
 void XrEngineImpl::ResetSwapchain()
 {
     if (m_surface) {
-        m_windowSwapchain = CreateWindowSwapchain(GetPassViewCount()); // shares the render pass: WebXR draws in the window's own format
+        m_windowSwapchain = CreateWindowSwapchain(1);
         m_windowSwapchain->Print();
     }
 }
@@ -230,12 +245,13 @@ void XrEngineImpl::ReleaseSwapchain()
 
 bool XrEngineImpl::UsesWindowSurface() const
 {
-    return m_xr->IsSessionOptional(); // WebXR: the page between sessions; OpenXR shows nothing in the window
+    return m_xr->IsSessionOptional(); // no window for a headset app
 }
 
 void XrEngineImpl::ResetXrSwapchain()
 {
-    m_xrSwapchain = std::make_unique<prev::xr::XrSwapchain>(*m_device, *m_renderPass, *m_xr, static_cast<GfxSampleCount>(m_config.samplesCount), m_config.maxFramesInFlight);
+    auto& renderPass{ GetRenderPass() };
+    m_xrSwapchain = std::make_unique<prev::xr::XrSwapchain>(*m_device, renderPass, *m_xr, renderPass.GetSampleCount(), m_config.maxFramesInFlight);
     m_xrSwapchain->Print();
 }
 
@@ -255,9 +271,68 @@ uint32_t XrEngineImpl::GetPassViewCount() const
     return (xrViews < maxViews) ? xrViews : maxViews;
 }
 
+void XrEngineImpl::operator()(const prev::xr::XrSessionRequestEvent& sessionRequest)
+{
+    m_sessionRequest = sessionRequest.enter;
+}
+
+void XrEngineImpl::ApplySessionRequest()
+{
+    if (!m_sessionRequest) {
+        return;
+    }
+    const bool enter{ *m_sessionRequest };
+    m_sessionRequest.reset();
+    if (!m_xr->IsSessionOptional()) {
+        return; // a headset app has no window to leave to
+    }
+    if (!enter) {
+        m_xr->RequestSessionExit();
+    } else if (!m_xr->HasSession() && !m_xr->CreateSession()) {
+        LOGE("The XR runtime refused the session");
+    }
+}
+
+// Enters a session started on request or from the page's Enter VR / AR button; leaves one that is over
+void XrEngineImpl::FollowSession()
+{
+    if (m_xr->IsExitRequested()) {
+        if (!m_xr->IsSessionOptional()) {
+            m_window->Close(); // a headset app ends with its session, as the game's Quit does
+        } else if (m_xr->HasSession()) {
+            LeaveSession();
+        }
+    } else if (m_xr->HasSession() && !m_xrSwapchain) {
+        EnterSession();
+    }
+}
+
+// The session has its own pass, so the root renderer is rebuilt on entering and on leaving
+void XrEngineImpl::EnterSession()
+{
+    m_device->WaitIdle();
+    ReleaseRootRenderer();
+    m_device->GetDeferredResourceDestroyer().RetireAll();
+    m_xrRenderPass = CreateXrRenderPass();
+    ResetXrSwapchain();
+    ResetRootRenderer();
+}
+
+void XrEngineImpl::LeaveSession()
+{
+    m_device->WaitIdle();
+    ReleaseRootRenderer();
+    ReleaseXrSwapchain(); // before the session: it references the session's textures
+    m_xr->DestroySession();
+    m_xrRenderPass.reset();
+    m_device->GetDeferredResourceDestroyer().RetireAll();
+    ResetRootRenderer();
+}
+
+// Between sessions; a headset app has no window
 bool XrEngineImpl::IsDrawingToWindow() const
 {
-    return !m_sessionRunning && m_windowSwapchain;
+    return m_windowSwapchain && !m_xrSwapchain;
 }
 
 void XrEngineImpl::UpdateSessionState()

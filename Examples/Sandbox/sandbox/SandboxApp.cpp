@@ -28,6 +28,9 @@ void SandboxApp::operator()(const prev::input::keyboard::KeyEvent& keyEvent)
     if (keyEvent.action == prev::input::keyboard::KeyActionType::PRESS && keyEvent.keyCode == prev::input::keyboard::KeyCode::KEY_P) {
         SetArEnabled(!m_arEnabled);
     }
+    if (keyEvent.action == prev::input::keyboard::KeyActionType::PRESS && keyEvent.keyCode == prev::input::keyboard::KeyCode::KEY_V) {
+        prev::event::EventChannel::Post(prev::xr::XrSessionRequestEvent{ !m_sessionRunning });
+    }
 #endif
 }
 
@@ -52,6 +55,11 @@ void SandboxApp::SetArEnabled(bool enabled)
 void SandboxApp::operator()(const prev::xr::XrPassthroughChangedEvent& event)
 {
     m_arEnabled = event.enabled; // sync to the backend's actual (clamped) mode
+}
+
+void SandboxApp::operator()(const prev::xr::XrSessionChangedEvent& event)
+{
+    m_sessionRunning = event.running;
 }
 #endif
 

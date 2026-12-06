@@ -31,9 +31,13 @@ public:
 
     void UpdateGraphicsBinding(GfxInstance instance, GfxAdapter adapter, GfxDevice device, GfxQueue queue) override;
 
-    void CreateSession() override;
+    bool CreateSession() override;
 
     void DestroySession() override;
+
+    void RequestSessionExit() override;
+
+    bool HasSession() const override;
 
     bool IsSessionOptional() const override;
 

@@ -8,7 +8,7 @@
 namespace prev::core::engine::impl {
 class EngineImplFactory final {
 public:
-    std::unique_ptr<EngineImpl> Create(const Config& config) const;
+    std::unique_ptr<EngineImpl> Create(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory) const;
 };
 } // namespace prev::core::engine::impl
 

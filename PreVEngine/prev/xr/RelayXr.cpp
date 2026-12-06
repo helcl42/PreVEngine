@@ -67,15 +67,25 @@ void RelayXr::UpdateGraphicsBinding(GfxInstance /*instance*/, GfxAdapter /*adapt
     CreateLocalDevice();
 }
 
-void RelayXr::CreateSession()
+bool RelayXr::CreateSession()
 {
-    m_xr->CreateSession();
+    return m_xr->CreateSession();
 }
 
 void RelayXr::DestroySession()
 {
     DestroyImages();
     m_xr->DestroySession();
+}
+
+void RelayXr::RequestSessionExit()
+{
+    m_xr->RequestSessionExit();
+}
+
+bool RelayXr::HasSession() const
+{
+    return m_xr->HasSession();
 }
 
 bool RelayXr::IsSessionOptional() const

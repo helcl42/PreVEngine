@@ -45,6 +45,11 @@ struct XrSessionFocusChangedEvent {
     bool focused{};
 };
 
+// Client -> engine: enter or leave the immersive session where it is optional (WebXR enters only right after a user gesture).
+struct XrSessionRequestEvent {
+    bool enter{};
+};
+
 enum class HandEventFlags : uint32_t {
     NONE = 0,
     SQUEEZE = 1,

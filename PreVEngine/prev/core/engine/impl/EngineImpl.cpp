@@ -1,5 +1,7 @@
 #include "EngineImpl.h"
 
+#include "../../Formats.h"
+
 #include "../../../common/Logger.h"
 #include "../../../input/gamepad/GamepadBackendFactory.h"
 #include "../../../render/pass/RenderPassBuilder.h"
@@ -15,8 +17,10 @@
 #include <vector>
 
 namespace prev::core::engine::impl {
-EngineImpl::EngineImpl(const Config& config)
+EngineImpl::EngineImpl(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory)
     : m_config{ config }
+    , m_sceneFactory{ sceneFactory }
+    , m_rootRendererFactory{ rootRendererFactory }
 {
 #if defined(GFX_HEADLESS_BUILD)
     if (m_config.windowSystem != prev::window::WindowSystem::Headless) {
@@ -40,11 +44,6 @@ prev::render::IRootRenderer& EngineImpl::GetRootRenderer() const
     return *m_rootRenderer;
 }
 
-prev::render::pass::RenderPass& EngineImpl::GetRenderPass() const
-{
-    return *m_renderPass;
-}
-
 prev::core::device::Device& EngineImpl::GetDevice() const
 {
     return *m_device;
@@ -65,16 +64,22 @@ const Config& EngineImpl::GetConfig() const
     return m_config;
 }
 
-void EngineImpl::InitScene(std::unique_ptr<prev::scene::IScene> scene)
+void EngineImpl::ResetScene()
 {
-    m_scene = std::move(scene);
+    m_scene = m_sceneFactory.CreateScene();
     m_scene->Init();
 }
 
-void EngineImpl::InitRenderer(std::unique_ptr<prev::render::IRootRenderer> rootRenderer)
+void EngineImpl::ResetRootRenderer()
 {
-    m_rootRenderer = std::move(rootRenderer);
+    m_rootRenderer = m_rootRendererFactory.CreateRootRenderer();
     m_rootRenderer->Init();
+}
+
+void EngineImpl::ReleaseRootRenderer()
+{
+    m_rootRenderer->ShutDown();
+    m_rootRenderer.reset();
 }
 
 void EngineImpl::BeginMainLoop()
@@ -189,6 +194,27 @@ std::unique_ptr<prev::render::swapchain::ISwapchain> EngineImpl::CreateWindowSwa
         m_config.swapchainFrameCount,
         viewCount,
         m_config.maxFramesInFlight);
+}
+
+std::unique_ptr<prev::render::pass::RenderPass> EngineImpl::CreateWindowRenderPass(uint32_t viewCount)
+{
+    const GfxFormat colorFormat = m_surface
+        ? m_surface->GetPreferredFormat(m_device->GetAdapter(), m_config.colorManaged)
+        : (m_config.colorManaged ? GFX_FORMAT_B8G8R8A8_UNORM_SRGB : GFX_FORMAT_B8G8R8A8_UNORM);
+
+    if (m_config.colorManaged && !prev::core::format::IsSrgb(colorFormat)) {
+        LOGW("colorManaged requested but the present surface exposes no sRGB format; falling back to gamma passthrough");
+        m_config.colorManaged = false;
+    }
+
+    const GfxTextureLayout colorLayout = m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC;
+    const GfxFormat depthFormat = GFX_FORMAT_DEPTH32_FLOAT;
+    const GfxSampleCount sampleCount = static_cast<GfxSampleCount>(m_config.samplesCount);
+
+    if (m_config.samplesCount > 1) {
+        return CreateDefaultMultisampledRenderPass(*m_device, colorFormat, colorLayout, depthFormat, sampleCount, viewCount, true, false);
+    }
+    return CreateDefaultRenderPass(*m_device, colorFormat, colorLayout, depthFormat, viewCount, true, false);
 }
 
 void EngineImpl::RunWindowFrameLoop(const std::function<bool()>& tick)

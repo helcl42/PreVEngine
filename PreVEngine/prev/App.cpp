@@ -2,19 +2,13 @@
 
 namespace prev {
 App::App(const prev::core::engine::Config& config)
-    : m_engine{ std::make_unique<prev::core::engine::Engine>(config) }
+    : m_engine{ std::make_unique<prev::core::engine::Engine>(config, *this, *this) }
 {
 }
 
 void App::Init()
 {
     m_engine->Init();
-
-    auto scene{ CreateScene() };
-    m_engine->InitScene(std::move(scene));
-
-    auto rootRenderer{ CreateRootRenderer() };
-    m_engine->InitRenderer(std::move(rootRenderer));
 }
 
 void App::Run()

@@ -12,8 +12,8 @@
 #endif
 
 namespace prev::core::engine {
-Engine::Engine(const Config& config)
-    : m_engineImpl{ impl::EngineImplFactory{}.Create(config) }
+Engine::Engine(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory)
+    : m_engineImpl{ impl::EngineImplFactory{}.Create(config, sceneFactory, rootRendererFactory) }
 {
 }
 
@@ -25,16 +25,6 @@ Engine::~Engine()
 void Engine::Init()
 {
     m_engineImpl->Init();
-}
-
-void Engine::InitScene(std::unique_ptr<prev::scene::IScene> scene)
-{
-    m_engineImpl->InitScene(std::move(scene));
-}
-
-void Engine::InitRenderer(std::unique_ptr<prev::render::IRootRenderer> rootRenderer)
-{
-    m_engineImpl->InitRenderer(std::move(rootRenderer));
 }
 
 void Engine::RunOneFrame()

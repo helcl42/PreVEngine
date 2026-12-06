@@ -117,6 +117,7 @@ OpenXrCore::OpenXrCore()
     , m_sessionState{ XR_SESSION_STATE_UNKNOWN }
     , m_localSpace{ XR_NULL_HANDLE }
     , m_instanceLossPending{ false }
+    , m_sessionExitRequested{ false }
     , m_eventObserver{}
     , m_debugMessenger{}
 {
@@ -202,7 +203,7 @@ GfxAdapter OpenXrCore::GetAdapter(GfxInstance instance) const
     return nullptr;
 }
 
-void OpenXrCore::CreateSession(const XrGraphicsBindingVulkanKHR& graphicsBinding, const XrViewConfigurationType viewConfiguration)
+bool OpenXrCore::CreateSession(const XrGraphicsBindingVulkanKHR& graphicsBinding, const XrViewConfigurationType viewConfiguration)
 {
     m_graphicsBinding = graphicsBinding;
     m_viewConfiguration = viewConfiguration;
@@ -213,8 +214,12 @@ void OpenXrCore::CreateSession(const XrGraphicsBindingVulkanKHR& graphicsBinding
     sessionCreateInfo.systemId = m_systemId;
 
     OPENXR_CHECK(xrCreateSession(m_instance, &sessionCreateInfo, &m_session), "Failed to create Session.");
+    if (m_session == XR_NULL_HANDLE) {
+        return false;
+    }
 
     CreateReferenceSpace();
+    return true;
 }
 
 void OpenXrCore::DestroySession()
@@ -222,6 +227,21 @@ void OpenXrCore::DestroySession()
     DestroyReferenceSpace();
 
     OPENXR_CHECK(xrDestroySession(m_session), "Failed to destroy Session.");
+    m_session = XR_NULL_HANDLE;
+    m_sessionState = XR_SESSION_STATE_UNKNOWN;
+    m_sessionExitRequested = false;
+}
+
+void OpenXrCore::RequestSessionExit()
+{
+    if (m_session == XR_NULL_HANDLE) {
+        return;
+    }
+    if (IsSessionRunning()) {
+        OPENXR_CHECK(xrRequestExitSession(m_session), "Failed to request the Session's end."); // STOPPING, then EXITING
+    } else {
+        m_sessionExitRequested = true;
+    }
 }
 
 void OpenXrCore::PollEvents()
@@ -300,7 +320,7 @@ bool OpenXrCore::IsSessionFocused() const
 
 bool OpenXrCore::IsExitRequested() const
 {
-    return m_instanceLossPending || m_sessionState == XR_SESSION_STATE_EXITING || m_sessionState == XR_SESSION_STATE_LOSS_PENDING;
+    return m_instanceLossPending || m_sessionExitRequested || m_sessionState == XR_SESSION_STATE_EXITING || m_sessionState == XR_SESSION_STATE_LOSS_PENDING;
 }
 
 XrSession OpenXrCore::GetSession() const

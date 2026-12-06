@@ -31,9 +31,11 @@ public:
 
     GfxAdapter GetAdapter(GfxInstance instance) const;
 
-    void CreateSession(const XrGraphicsBindingVulkanKHR& graphicsBinding, const XrViewConfigurationType viewConfiguration);
+    bool CreateSession(const XrGraphicsBindingVulkanKHR& graphicsBinding, const XrViewConfigurationType viewConfiguration);
 
     void DestroySession();
+
+    void RequestSessionExit();
 
     void PollEvents();
 
@@ -86,6 +88,8 @@ private:
     XrSpace m_localSpace;
 
     bool m_instanceLossPending;
+
+    bool m_sessionExitRequested; // exit requested before the session began
 
     bool m_passthroughSupported{ false };
 

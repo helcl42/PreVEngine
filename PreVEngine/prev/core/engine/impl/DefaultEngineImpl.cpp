@@ -1,6 +1,5 @@
 #include "DefaultEngineImpl.h"
 
-#include "../../Formats.h"
 #include "../../device/Adapters.h"
 #include "../../device/Device.h"
 #include "../../device/DeviceFactory.h"
@@ -15,8 +14,8 @@
 #include <vector>
 
 namespace prev::core::engine::impl {
-DefaultEngineImpl::DefaultEngineImpl(const Config& config)
-    : EngineImpl(config)
+DefaultEngineImpl::DefaultEngineImpl(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory)
+    : EngineImpl(config, sceneFactory, rootRendererFactory)
 {
 }
 
@@ -40,6 +39,8 @@ void DefaultEngineImpl::Init()
     ResetDevice();
     ResetRenderPass();
     ResetSwapchain();
+    ResetScene();
+    ResetRootRenderer();
 }
 
 void DefaultEngineImpl::ShutDown()
@@ -90,6 +91,11 @@ bool DefaultEngineImpl::EndFrame()
 prev::render::swapchain::ISwapchain& DefaultEngineImpl::GetSwapchain() const
 {
     return *m_swapchain;
+}
+
+prev::render::pass::RenderPass& DefaultEngineImpl::GetRenderPass() const
+{
+    return *m_renderPass;
 }
 
 uint32_t DefaultEngineImpl::GetViewCount() const
@@ -150,24 +156,7 @@ void DefaultEngineImpl::ResetDevice()
 
 void DefaultEngineImpl::ResetRenderPass()
 {
-    const GfxFormat colorFormat = m_surface
-        ? m_surface->GetPreferredFormat(m_device->GetAdapter(), m_config.colorManaged)
-        : (m_config.colorManaged ? GFX_FORMAT_B8G8R8A8_UNORM_SRGB : GFX_FORMAT_B8G8R8A8_UNORM);
-
-    if (m_config.colorManaged && !prev::core::format::IsSrgb(colorFormat)) {
-        LOGW("colorManaged requested but the present surface exposes no sRGB format; falling back to gamma passthrough");
-        m_config.colorManaged = false;
-    }
-
-    const GfxTextureLayout colorLayout = m_config.windowSystem == prev::window::WindowSystem::Headless ? GFX_TEXTURE_LAYOUT_COLOR_ATTACHMENT : GFX_TEXTURE_LAYOUT_PRESENT_SRC;
-    const GfxFormat depthFormat = GFX_FORMAT_DEPTH32_FLOAT;
-    const GfxSampleCount sampleCount = static_cast<GfxSampleCount>(m_config.samplesCount);
-
-    if (m_config.samplesCount > 1) {
-        m_renderPass = CreateDefaultMultisampledRenderPass(*m_device, colorFormat, colorLayout, depthFormat, sampleCount, GetViewCount(), true, false);
-    } else {
-        m_renderPass = CreateDefaultRenderPass(*m_device, colorFormat, colorLayout, depthFormat, GetViewCount(), true, false);
-    }
+    m_renderPass = CreateWindowRenderPass(GetViewCount());
     LOGI("GFX render pass created");
 }
 

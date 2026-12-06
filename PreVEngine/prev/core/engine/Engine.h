@@ -7,23 +7,23 @@
 
 #include "../../event/EventChannel.h"
 #include "../../render/IRootRenderer.h"
+#include "../../render/IRootRendererFactory.h"
 #include "../../render/pass/RenderPass.h"
 #include "../../render/swapchain/ISwapchain.h"
 #include "../../scene/IScene.h"
+#include "../../scene/ISceneFactory.h"
+
+#include <memory>
 
 namespace prev::core::engine {
 class Engine final {
 public:
-    Engine(const Config& config);
+    Engine(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory);
 
     ~Engine();
 
 public:
     void Init();
-
-    void InitScene(std::unique_ptr<prev::scene::IScene> scene);
-
-    void InitRenderer(std::unique_ptr<prev::render::IRootRenderer> rootRenderer);
 
     void MainLoop();
 

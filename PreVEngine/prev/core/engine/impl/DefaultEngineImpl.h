@@ -6,7 +6,7 @@
 namespace prev::core::engine::impl {
 class DefaultEngineImpl final : public EngineImpl {
 public:
-    DefaultEngineImpl(const Config& config);
+    DefaultEngineImpl(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory);
 
     ~DefaultEngineImpl();
 
@@ -24,6 +24,8 @@ public:
     bool EndFrame() override;
 
     prev::render::swapchain::ISwapchain& GetSwapchain() const override;
+
+    prev::render::pass::RenderPass& GetRenderPass() const override;
 
     uint32_t GetViewCount() const override;
 

@@ -3,10 +3,11 @@
 #ifdef ENABLE_WEBXR
 
 namespace prev::xr::web_xr {
-WebXr::WebXr(prev::core::engine::XrMode /*xrMode*/, bool /*colorManaged*/) // web mode is chosen at runtime via the Enter VR / Enter AR buttons
+WebXr::WebXr(prev::core::engine::XrMode xrMode, bool /*colorManaged*/)
     : m_core{ std::make_unique<core::WebXrCore>() }
     , m_render{ std::make_unique<render::WebXrRender>() }
     , m_input{ std::make_unique<input::WebXrInput>() }
+    , m_ar{ xrMode == prev::core::engine::XrMode::AR }
 {
 }
 
@@ -28,18 +29,29 @@ GfxAdapter WebXr::GetAdapter(GfxInstance /*instance*/) const
 void WebXr::UpdateGraphicsBinding(GfxInstance /*instance*/, GfxAdapter /*adapter*/, GfxDevice device, GfxQueue /*queue*/)
 {
     m_render->UpdateGraphicsBinding(device);
+    m_core->UpdateGraphicsBinding(device);
+    m_core->InstallEnterButtons();
 }
 
-void WebXr::CreateSession()
+bool WebXr::CreateSession()
 {
-    m_core->CreateSession(m_render->GetDevice());
-    m_render->OnSessionCreate();
+    return m_core->CreateSession(m_ar);
 }
 
 void WebXr::DestroySession()
 {
     m_render->OnSessionDestroy();
     m_core->DestroySession();
+}
+
+void WebXr::RequestSessionExit()
+{
+    m_core->RequestSessionExit();
+}
+
+bool WebXr::HasSession() const
+{
+    return m_core->HasSession();
 }
 
 bool WebXr::IsSessionOptional() const
@@ -59,7 +71,7 @@ bool WebXr::IsSessionFocused() const
 
 bool WebXr::IsExitRequested() const
 {
-    return false;
+    return m_core->IsSessionEnded();
 }
 
 void WebXr::PollEvents()

@@ -12,10 +12,12 @@
 #include "../../../event/EventHandler.h"
 #include "../../../input/gamepad/GamepadManager.h"
 #include "../../../render/IRootRenderer.h"
+#include "../../../render/IRootRendererFactory.h"
 #include "../../../render/pass/RenderPass.h"
 #include "../../../render/surface/Surface.h"
 #include "../../../render/swapchain/ISwapchain.h"
 #include "../../../scene/IScene.h"
+#include "../../../scene/ISceneFactory.h"
 #include "../../../time/ITimeProvider.h"
 #include "../../../util/Utils.h"
 #include "../../../window/IWindow.h"
@@ -27,7 +29,7 @@
 namespace prev::core::engine::impl {
 class EngineImpl {
 public:
-    EngineImpl(const Config& config);
+    EngineImpl(const Config& config, const prev::scene::ISceneFactory& sceneFactory, const prev::render::IRootRendererFactory& rootRendererFactory);
 
     virtual ~EngineImpl();
 
@@ -35,8 +37,6 @@ public:
     prev::scene::IScene& GetScene() const;
 
     prev::render::IRootRenderer& GetRootRenderer() const;
-
-    prev::render::pass::RenderPass& GetRenderPass() const;
 
     prev::core::device::Device& GetDevice() const;
 
@@ -63,15 +63,13 @@ public:
 
     virtual prev::render::swapchain::ISwapchain& GetSwapchain() const = 0;
 
+    virtual prev::render::pass::RenderPass& GetRenderPass() const = 0;
+
     // Invokes tick until it returns false; each impl owns its loop mechanics (WebXR is asynchronous -
     // arms the session's rAF callback and returns immediately).
     virtual void RunFrameLoop(const std::function<bool()>& tick) = 0;
 
 public:
-    void InitScene(std::unique_ptr<prev::scene::IScene> scene);
-
-    void InitRenderer(std::unique_ptr<prev::render::IRootRenderer> rootRenderer);
-
     void BeginMainLoop();
 
     void EndMainLoop();
@@ -97,6 +95,14 @@ protected:
     void ResetSurface();
 
     std::unique_ptr<prev::render::swapchain::ISwapchain> CreateWindowSwapchain(uint32_t viewCount) const;
+
+    std::unique_ptr<prev::render::pass::RenderPass> CreateWindowRenderPass(uint32_t viewCount);
+
+    void ResetScene();
+
+    void ResetRootRenderer();
+
+    void ReleaseRootRenderer();
 
     void RunWindowFrameLoop(const std::function<bool()>& tick);
 
@@ -131,6 +137,10 @@ private:
 
 protected:
     Config m_config;
+
+    const prev::scene::ISceneFactory& m_sceneFactory;
+
+    const prev::render::IRootRendererFactory& m_rootRendererFactory;
 
     std::unique_ptr<prev::time::ITimeProvider> m_time{};
 
