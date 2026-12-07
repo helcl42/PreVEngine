@@ -93,7 +93,7 @@ include_directories("../../PreVEngine")
 include_directories("../../PreVEngine/external")
 include_directories("../../PreVEngine/external/worm_holes/WormHoles")
 include_directories("../../PreVEngine/external/gfx/gfx/include")
-include_directories("../../PreVEngine/external/glm")
+include_directories(SYSTEM "../../PreVEngine/external/glm")
 
 # Build assimp from source (v6.0.5) for all platforms
 include(FetchContent)

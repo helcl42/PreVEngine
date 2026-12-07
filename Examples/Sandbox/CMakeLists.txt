@@ -39,7 +39,7 @@ include_directories("../../PreVEngine")
 include_directories("../../PreVEngine/external")
 include_directories("../../PreVEngine/external/worm_holes/WormHoles")
 include_directories("../../PreVEngine/external/gfx/gfx/include")
-include_directories("../../PreVEngine/external/glm")
+include_directories(SYSTEM "../../PreVEngine/external/glm")
 
 if(WIN32)
     message("${PROJECT_NAME} - Windows")

@@ -216,7 +216,7 @@ endif()
 add_subdirectory(external/gfx)
 
 include_directories("external/worm_holes/WormHoles")
-include_directories("external/glm")
+include_directories(SYSTEM "external/glm")
 
 # OpenXR: Vulkan-only, fetch OpenXR loader
 if(ENABLE_OPENXR)

@@ -29,7 +29,7 @@ enable_testing()
 
 include_directories("../PreVEngine")
 include_directories("../PreVEngine/external")
-include_directories("../PreVEngine/external/glm")
+include_directories(SYSTEM "../PreVEngine/external/glm")
 
 set(TEST_SOURCES Main.cpp)
 
