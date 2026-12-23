@@ -147,6 +147,24 @@ TEST(MathUtilsTests, CreatePerspectiveProjectionMatrix)
     EXPECT_EQ(result, expected);
 }
 
+TEST(MathUtilsTests, RoundUp_AlignedValueStays)
+{
+    EXPECT_EQ(RoundUp<uint64_t>(4096, 8), 4096u);
+    EXPECT_EQ(RoundUp<uint32_t>(512, 256), 512u);
+}
+
+TEST(MathUtilsTests, RoundUp_UnalignedValueGoesToTheNextMultiple)
+{
+    EXPECT_EQ(RoundUp<uint64_t>(4097, 8), 4104u);
+    EXPECT_EQ(RoundUp<uint32_t>(513, 256), 768u);
+}
+
+TEST(MathUtilsTests, RoundUp_ValueUpToOneStepIsOneStep)
+{
+    EXPECT_EQ(RoundUp<uint32_t>(1, 256), 256u);
+    EXPECT_EQ(RoundUp<uint32_t>(256, 256), 256u);
+}
+
 } // namespace prev::util::math
 
 #endif // __MATH_UTILS_TESTS_H__

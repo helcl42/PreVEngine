@@ -40,7 +40,8 @@ inline T RoundUp(const T val, const T toDivBy)
     if (val <= toDivBy) {
         return toDivBy;
     }
-    return val + (toDivBy - (val % toDivBy));
+    const T remainder{ val % toDivBy };
+    return remainder == static_cast<T>(0) ? val : val + (toDivBy - remainder);
 }
 
 template <typename T>

@@ -192,7 +192,7 @@ GfxShader ShaderBuilder::CreateShaderModule(const std::vector<char>& code, GfxSh
 
     std::vector<uint32_t> codeAligned;
     if (sourceType == GFX_SHADER_SOURCE_SPIRV) {
-        codeAligned.resize(prev::util::math::RoundUp<size_t>(code.size() / 4, 4));
+        codeAligned.resize(prev::util::math::RoundUp(code.size(), sizeof(uint32_t)) / sizeof(uint32_t));
         memcpy(codeAligned.data(), code.data(), code.size());
         desc.code = codeAligned.data();
         desc.codeSize = code.size();
