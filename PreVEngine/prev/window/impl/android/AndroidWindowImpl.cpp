@@ -30,13 +30,13 @@ namespace {
 
     // Convert native Android key-code to cross-platform USB HID code.
     const uint8_t ANDROID_TO_HID[256] = {
-        0, 227, 231, 0, 0, 0, 0, 39, 30, 31, 32, 33, 34, 35, 36, 37,
+        0, 227, 231, 0, 41, 0, 0, 39, 30, 31, 32, 33, 34, 35, 36, 37,
         38, 0, 0, 82, 81, 80, 79, 0, 0, 0, 0, 0, 0, 4, 5, 6,
         7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
         23, 24, 25, 26, 27, 28, 29, 54, 55, 226, 230, 225, 229, 43, 44, 0,
-        0, 0, 40, 0, 53, 45, 46, 47, 48, 49, 51, 52, 56, 0, 0, 0,
+        0, 0, 40, 42, 53, 45, 46, 47, 48, 49, 51, 52, 56, 0, 0, 0,
         0, 0, 118, 0, 0, 0, 0, 0, 0, 0, 0, 0, 75, 78, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 41,
         0, 0, 0, 57, 71, 0, 0, 0, 0, 72, 74, 77, 73, 0, 0, 0,
         24, 25, 0, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 83,
         98, 89, 90, 91, 92, 93, 94, 95, 96, 97, 84, 85, 86, 87, 99, 0,
@@ -182,6 +182,9 @@ bool AndroidWindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
                 int32_t aAction = AKeyEvent_getAction(aEvent);
                 int32_t keyCode = AKeyEvent_getKeyCode(aEvent);
                 uint8_t hidCode = ANDROID_TO_HID[keyCode];
+                if (hidCode == static_cast<uint8_t>(prev::input::keyboard::KeyCode::KEY_Escape)) {
+                    handled = 1; // unhandled, Back closes the activity
+                }
 
                 switch (aAction) {
                 case AKEY_EVENT_ACTION_DOWN: {
