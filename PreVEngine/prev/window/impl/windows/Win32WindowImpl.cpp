@@ -234,19 +234,22 @@ bool Win32WindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
         break;
 
     case WM_RESHAPE: {
-        if (!m_hasFocus) {
+        RECT r;
+        GetClientRect(m_hWnd, &r);
+        if (IsRectEmpty(&r)) {
+            break; // minimized
+        }
+
+        if (!m_hasFocus && GetForegroundWindow() == m_hWnd) {
             PostMessage(m_hWnd, WM_RESHAPE, msg.wParam, msg.lParam); // Repost this event to the queue
             m_eventQueue.Push(OnFocusEvent(true)); // Activate window before reshape
             break;
         }
 
-        RECT r;
-        GetClientRect(m_hWnd, &r);
         uint32_t w{ static_cast<uint32_t>(r.right - r.left) };
         uint32_t h{ static_cast<uint32_t>(r.bottom - r.top) };
         if (m_info.size != Size{ w, h }) {
             m_eventQueue.Push(OnResizeEvent(w, h)); // window resized
-            break;
         }
 
         GetWindowRect(m_hWnd, &r);
@@ -254,7 +257,6 @@ bool Win32WindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
         int32_t y{ static_cast<int32_t>(r.top) };
         if (m_info.position != Position{ x, y }) {
             m_eventQueue.Push(OnMoveEvent(x, y)); // window moved
-            break;
         }
         break;
     }
@@ -391,6 +393,7 @@ LRESULT CALLBACK Win32WindowImpl::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, L
     case WM_GETMINMAXINFO:
         return 0;
     case WM_EXITSIZEMOVE:
+    case WM_SIZE: // maximized, snapped or restored
         PostMessage(hWnd, WM_RESHAPE, 0, 0);
         break;
     case WM_ACTIVATE:
