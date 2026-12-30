@@ -230,7 +230,7 @@ bool Win32WindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
 
     //--Window events--
     case WM_ACTIVE:
-        m_eventQueue.Push(OnFocusEvent(msg.wParam != WA_INACTIVE));
+        m_eventQueue.Push(OnFocusEvent(LOWORD(msg.wParam) != WA_INACTIVE)); // the high word is the minimized state
         break;
 
     case WM_RESHAPE: {
