@@ -2,27 +2,26 @@
 
 @implementation IOSView
 
+- (void)pushTouches:(NSSet<UITouch *> *)touches state:(TouchEventState)state
+{
+    for (UITouch* touch in touches) {
+        touchEvents.Push({ state, [touch locationInView:self], reinterpret_cast<uintptr_t>(touch) });
+    }
+}
+
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
-    UITouch* firstTouch = [touches anyObject];
-    CGPoint touchLocation = [firstTouch locationInView:self];
-    
-    touchEvents.Push({ DOWN, touchLocation });}
+    [self pushTouches:touches state:DOWN];
+}
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
-    UITouch* firstTouch = [touches anyObject];
-    CGPoint touchLocation = [firstTouch locationInView:self];
-    
-    touchEvents.Push({ MOVE, touchLocation });
+    [self pushTouches:touches state:MOVE];
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
-    UITouch* firstTouch = [touches anyObject];
-    CGPoint touchLocation = [firstTouch locationInView:self];
-    
-    touchEvents.Push({ UP, touchLocation });
+    [self pushTouches:touches state:UP];
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event

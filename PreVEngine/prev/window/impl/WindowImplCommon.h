@@ -2,6 +2,7 @@
 #define __WINDOW_IMPL_COMMON_H__
 
 #include <algorithm>
+#include <array>
 #include <cinttypes>
 #include <string>
 
@@ -181,88 +182,63 @@ struct Event {
     }
 };
 
+// Maps the platform's touch ids, which can be any number, to pointer ids from 0
 class MultiTouch {
 public:
     struct Pointer {
+        uint64_t platformId{};
         bool active{};
         float x{};
         float y{};
     };
 
 public:
-    MultiTouch()
-        : m_maxCount{ MAX_POINTER_COUNT }
+    Event OnEvent(ActionType action, float x, float y, uint64_t platformId, float w, float h)
     {
-        Reset();
-    }
-
-public:
-    void Reset()
-    {
-        for (uint32_t i = 0; i < MAX_POINTER_COUNT; ++i) {
-            m_touchID[i] = 0;
-            m_pointers[i] = {};
+        uint32_t id{ Find(platformId) };
+        if (id == MAX_POINTER_COUNT && action == ActionType::DOWN) {
+            id = FindFree();
         }
-    }
-
-    uint32_t GetMaxCount() const
-    {
-        return m_maxCount;
-    }
-
-    void SetMaxCount(uint32_t maxCount)
-    {
-        m_maxCount = std::min(maxCount, MAX_POINTER_COUNT);
-    }
-
-    Event OnEventById(ActionType action, float x, float y, uint32_t id, uint32_t value, float w, float h)
-    {
-        for (uint32_t i = 0; i < m_maxCount; ++i) {
-            if (m_touchID[i] == id) { // lookup finger-id
-                m_touchID[i] = value;
-                return OnEvent(action, x, y, i, w, h);
-            }
-        }
-        return { Event::EventType::UNKNOWN };
-    }
-
-    Event OnEvent(ActionType action, float x, float y, uint32_t id, float w, float h)
-    {
-        if (id >= m_maxCount) {
-            return {}; // Exit if too many fingers
+        if (id == MAX_POINTER_COUNT) {
+            return {}; // too many fingers, or one that is not down
         }
 
-        Pointer& pointer = m_pointers[id];
-        if (action != ActionType::MOVE) {
-            pointer.active = (action == ActionType::DOWN);
-        }
-
-        pointer.x = x;
-        pointer.y = y;
+        m_pointers[id] = { platformId, action != ActionType::UP, x, y };
 
         Event e{ Event::EventType::TOUCH };
         e.body.touch = { action, x, y, static_cast<uint8_t>(id), w, h };
         return e;
     }
 
-    Pointer GetPointer(uint32_t id) const
+    void Reset()
     {
-        if (id >= m_maxCount) {
-            return {};
-        }
+        m_pointers = {};
+    }
 
-        return m_pointers[id];
+    Pointer GetPointer(uint64_t platformId) const
+    {
+        const uint32_t id{ Find(platformId) };
+        return id < MAX_POINTER_COUNT ? m_pointers[id] : Pointer{};
+    }
+
+private:
+    uint32_t Find(uint64_t platformId) const
+    {
+        const auto pointer{ std::find_if(m_pointers.begin(), m_pointers.end(), [platformId](const Pointer& p) { return p.active && p.platformId == platformId; }) };
+        return static_cast<uint32_t>(pointer - m_pointers.begin());
+    }
+
+    uint32_t FindFree() const
+    {
+        const auto pointer{ std::find_if(m_pointers.begin(), m_pointers.end(), [](const Pointer& p) { return !p.active; }) };
+        return static_cast<uint32_t>(pointer - m_pointers.begin());
     }
 
 private:
     static const inline uint32_t MAX_POINTER_COUNT{ 10 }; // Max 10 fingers
 
 private:
-    uint32_t m_touchID[MAX_POINTER_COUNT] = {}; // finger-id lookup table (Desktop)
-
-    Pointer m_pointers[MAX_POINTER_COUNT] = {};
-
-    uint32_t m_maxCount{}; // number of active touch-id's
+    std::array<Pointer, MAX_POINTER_COUNT> m_pointers{};
 };
 
 } // namespace prev::window::impl

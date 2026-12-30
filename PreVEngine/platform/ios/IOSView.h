@@ -16,6 +16,7 @@ enum TouchEventState {
 struct TouchEvent {
     TouchEventState state{};
     CGPoint location{};
+    uintptr_t id{}; // constant while the finger is down
 };
 
 @interface IOSView : MTKView

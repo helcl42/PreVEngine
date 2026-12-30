@@ -42,6 +42,7 @@ IOSWindowImpl::IOSWindowImpl(const WindowInfo& windowInfo)
     [view setHidden:NO];
     [view setOpaque:YES];
     [view setAutoResizeDrawable:YES];
+    [view setMultipleTouchEnabled:YES];
     [view setBackgroundColor:[UIColor blackColor]];
     
     [view.layer setHidden:NO];
@@ -100,13 +101,13 @@ bool IOSWindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
         
         switch (evt.state) {
             case DOWN:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, scaledPoint.x, scaledPoint.y, 0, size.x, size.y));
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, scaledPoint.x, scaledPoint.y, evt.id, size.x, size.y));
                 break;
             case MOVE:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, scaledPoint.x, scaledPoint.y, 0, size.x, size.y));
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, scaledPoint.x, scaledPoint.y, evt.id, size.x, size.y));
                 break;
             case UP:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, scaledPoint.x, scaledPoint.y, 0, size.x, size.y));
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, scaledPoint.x, scaledPoint.y, evt.id, size.x, size.y));
                 break;
             default:
                 break;

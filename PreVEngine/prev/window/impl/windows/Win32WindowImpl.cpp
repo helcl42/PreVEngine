@@ -275,13 +275,13 @@ bool Win32WindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
             ScreenToClient(m_hWnd, &pt);
             switch (msg.message) {
             case WM_POINTERDOWN:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::DOWN, static_cast<float>(pt.x), static_cast<float>(pt.y), 0, id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch down event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch down event
                 break;
             case WM_POINTERUPDATE:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::MOVE, static_cast<float>(pt.x), static_cast<float>(pt.y), id, id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch move event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch move event
                 break;
             case WM_POINTERUP:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::UP, static_cast<float>(pt.x), static_cast<float>(pt.y), id, 0, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch up event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch up event
                 break;
             }
         }

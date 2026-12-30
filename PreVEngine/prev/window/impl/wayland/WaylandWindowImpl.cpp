@@ -455,9 +455,8 @@ void WaylandWindowImpl::OnTouchDown(void* data, wl_touch* wl_touch, uint32_t ser
 
     const Size windowSize{ impl->m_info.size };
     const Position normalizedCoord{ wl_fixed_to_int(x) * impl->m_outputScale, wl_fixed_to_int(y) * impl->m_outputScale };
-    const uint8_t fingerId{ static_cast<uint8_t>(id) };
 
-    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::DOWN, normalizedCoord.x, normalizedCoord.y, fingerId, windowSize.width, windowSize.height));
+    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::DOWN, normalizedCoord.x, normalizedCoord.y, id, windowSize.width, windowSize.height));
 }
 
 void WaylandWindowImpl::OnTouchUp(void* data, wl_touch* wl_touch, uint32_t serial, uint32_t time, int32_t id)
@@ -468,9 +467,8 @@ void WaylandWindowImpl::OnTouchUp(void* data, wl_touch* wl_touch, uint32_t seria
 
     const Size windowSize{ impl->m_info.size };
     const Position normalizedCoord{ static_cast<int32_t>(pointer.x), static_cast<int32_t>(pointer.y) };
-    const uint8_t fingerId{ static_cast<uint8_t>(id) };
 
-    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::UP, normalizedCoord.x, normalizedCoord.y, fingerId, windowSize.width, windowSize.height));
+    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::UP, normalizedCoord.x, normalizedCoord.y, id, windowSize.width, windowSize.height));
 }
 
 void WaylandWindowImpl::OnTouchMotion(void* data, wl_touch* wl_touch, uint32_t time, int32_t id, wl_fixed_t x, wl_fixed_t y)
@@ -479,9 +477,8 @@ void WaylandWindowImpl::OnTouchMotion(void* data, wl_touch* wl_touch, uint32_t t
 
     const Size windowSize{ impl->m_info.size };
     const Position normalizedCoord{ wl_fixed_to_int(x) * impl->m_outputScale, wl_fixed_to_int(y) * impl->m_outputScale };
-    const uint8_t fingerId{ static_cast<uint8_t>(id) };
 
-    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::MOVE, normalizedCoord.x, normalizedCoord.y, fingerId, windowSize.width, windowSize.height));
+    impl->m_eventQueue.Push(impl->m_MTouch.OnEvent(ActionType::MOVE, normalizedCoord.x, normalizedCoord.y, id, windowSize.width, windowSize.height));
 }
 
 void WaylandWindowImpl::OnTouchFrame(void* data, wl_touch* wl_touch)

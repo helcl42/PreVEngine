@@ -440,13 +440,13 @@ void XcbWindowImpl::ProcessXEvent(xcb_generic_event_t* xEvent)
             const uint32_t id{ toutchEvent.detail };
             switch (toutchEvent.event_type) {
             case XI_TouchBegin:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::DOWN, x, y, 0, id, m_shape.width, m_shape.hegiht)); // touch down event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, x, y, id, m_shape.width, m_shape.hegiht)); // touch down event
                 break;
             case XI_TouchUpdate:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::MOVE, x, y, id, id, m_shape.width, m_shape.hegiht)); // touch move event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, x, y, id, m_shape.width, m_shape.hegiht)); // touch move event
                 break;
             case XI_TouchEnd:
-                m_eventQueue.Push(m_MTouch.OnEventById(ActionType::UP, x, y, id, 0, m_shape.width, m_shape.hegiht)); // touch up event
+                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, x, y, id, m_shape.width, m_shape.hegiht)); // touch up event
                 break;
             default:
                 break;

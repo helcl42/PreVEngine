@@ -204,10 +204,8 @@ bool AndroidWindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
                 int32_t aAction = AMotionEvent_getAction(aEvent);
                 int action = (aAction & 255); // get action-code from bottom 8 bits
 
-                m_MTouch.SetMaxCount((uint32_t)AMotionEvent_getPointerCount(aEvent));
-
                 if (action == AMOTION_EVENT_ACTION_MOVE) {
-                    for (int i = 0; i < (int)m_MTouch.GetMaxCount(); ++i) {
+                    for (size_t i = 0; i < AMotionEvent_getPointerCount(aEvent); ++i) {
                         uint8_t fingerId = (uint8_t)AMotionEvent_getPointerId(aEvent, i);
                         float x = AMotionEvent_getX(aEvent, i);
                         float y = AMotionEvent_getY(aEvent, i);
