@@ -227,7 +227,9 @@ bool AndroidWindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
                         m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, x, y, fingerId, (float)m_info.size.width, (float)m_info.size.height));
                         break;
                     case AMOTION_EVENT_ACTION_CANCEL:
-                        m_MTouch.Reset();
+                        for (const Event& release : m_MTouch.ReleaseAll((float)m_info.size.width, (float)m_info.size.height)) {
+                            m_eventQueue.Push(release);
+                        }
                         break;
                     default:
                         break;

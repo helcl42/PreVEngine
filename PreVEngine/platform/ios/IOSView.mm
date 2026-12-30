@@ -26,6 +26,7 @@
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
+    [self pushTouches:touches state:UP];
 }
 
 - (TouchEvent)popTouchEvent

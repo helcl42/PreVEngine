@@ -380,15 +380,13 @@ EM_BOOL EmscriptenWindowImpl::TouchCallback(int eventType, const EmscriptenTouch
         }
         break;
     case EMSCRIPTEN_EVENT_TOUCHEND:
+    case EMSCRIPTEN_EVENT_TOUCHCANCEL:
         for (int i = 0; i < touchEvent->numTouches; ++i) {
             const auto& touch = touchEvent->touches[i];
             if (touch.isChanged) {
                 self->m_eventQueue.Push(self->m_MTouch.OnEvent(ActionType::UP, static_cast<float>((touch.targetX - mapping.offsetX) * mapping.scaleX), static_cast<float>((touch.targetY - mapping.offsetY) * mapping.scaleY), static_cast<uint32_t>(touch.identifier), w, h));
             }
         }
-        break;
-    case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-        self->m_MTouch.Reset();
         break;
     }
     return EM_TRUE;

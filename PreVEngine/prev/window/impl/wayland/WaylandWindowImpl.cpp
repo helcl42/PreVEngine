@@ -489,7 +489,10 @@ void WaylandWindowImpl::OnTouchCancel(void* data, wl_touch* wl_touch)
 {
     WaylandWindowImpl* impl = static_cast<WaylandWindowImpl*>(data);
 
-    impl->m_MTouch.Reset();
+    const Size windowSize{ impl->m_info.size };
+    for (const Event& release : impl->m_MTouch.ReleaseAll(windowSize.width, windowSize.height)) {
+        impl->m_eventQueue.Push(release);
+    }
 }
 
 void WaylandWindowImpl::OnTouchShape(void* data, wl_touch* wl_touch, int32_t id, wl_fixed_t major, wl_fixed_t minor)

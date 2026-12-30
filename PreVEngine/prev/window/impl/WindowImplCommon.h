@@ -5,6 +5,7 @@
 #include <array>
 #include <cinttypes>
 #include <string>
+#include <vector>
 
 #include "../../input/keyboard/KeyCodes.h"
 #include "../WindowCommon.h"
@@ -210,9 +211,15 @@ public:
         return e;
     }
 
-    void Reset()
+    std::vector<Event> ReleaseAll(float w, float h)
     {
-        m_pointers = {};
+        std::vector<Event> events;
+        for (const Pointer& pointer : m_pointers) {
+            if (pointer.active) {
+                events.push_back(OnEvent(ActionType::UP, pointer.x, pointer.y, pointer.platformId, w, h));
+            }
+        }
+        return events;
     }
 
     Pointer GetPointer(uint64_t platformId) const
