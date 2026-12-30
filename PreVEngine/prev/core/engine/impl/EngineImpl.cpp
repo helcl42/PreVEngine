@@ -13,7 +13,9 @@
 #include <emscripten.h>
 #endif
 
+#include <chrono>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 namespace prev::core::engine::impl {
@@ -101,18 +103,28 @@ float EngineImpl::GetCurrentDeltaTime() const
     return m_time->GetDelta();
 }
 
+// A resize event can come late, or never: a restored window has its old size
+void EngineImpl::ReplaceOutdatedSwapchain(GfxResult reason)
+{
+    if (reason == GFX_RESULT_ERROR_SURFACE_LOST) {
+        RecreateSurface();
+        return;
+    }
+
+    const GfxExtent2D extent{ m_surface->GetInfo(m_device->GetAdapter()).maxExtent };
+    if (extent.width == 0 || extent.height == 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{ 10 }); // minimized: no vsync paces the loop
+        return;
+    }
+    RecreateSwapchain();
+}
+
 void EngineImpl::operator()(const prev::window::WindowChangeEvent& windowChangeEvent)
 {
     if (!UsesWindowSurface()) {
         return;
     }
-    m_device->WaitIdle();
-
-    ReleaseSwapchain();
-    m_surface.reset();
-    m_device->GetDeferredResourceDestroyer().RetireAll();
-    ResetSurface();
-    ResetSwapchain();
+    RecreateSurface();
 }
 
 void EngineImpl::operator()(const prev::window::WindowResizeEvent& resizeEvent)
@@ -120,10 +132,7 @@ void EngineImpl::operator()(const prev::window::WindowResizeEvent& resizeEvent)
     if (!UsesWindowSurface()) {
         return;
     }
-    m_device->WaitIdle();
-    ReleaseSwapchain();
-    m_device->GetDeferredResourceDestroyer().RetireAll();
-    ResetSwapchain();
+    RecreateSwapchain();
 }
 
 void EngineImpl::operator()(const prev::window::WindowSurfaceLostEvent& surfaceLostEvent)
@@ -171,6 +180,24 @@ void EngineImpl::ResetSurface()
         return;
     }
     m_surface = std::make_unique<prev::render::surface::Surface>(*m_instance, m_window->GetNativeWindowHandle());
+}
+
+void EngineImpl::RecreateSurface()
+{
+    m_device->WaitIdle();
+    ReleaseSwapchain();
+    m_surface.reset();
+    m_device->GetDeferredResourceDestroyer().RetireAll();
+    ResetSurface();
+    ResetSwapchain();
+}
+
+void EngineImpl::RecreateSwapchain()
+{
+    m_device->WaitIdle();
+    ReleaseSwapchain();
+    m_device->GetDeferredResourceDestroyer().RetireAll();
+    ResetSwapchain();
 }
 
 std::unique_ptr<prev::render::swapchain::ISwapchain> EngineImpl::CreateWindowSwapchain(uint32_t viewCount) const

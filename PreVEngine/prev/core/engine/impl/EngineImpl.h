@@ -78,6 +78,8 @@ public:
 
     float GetCurrentDeltaTime() const;
 
+    void ReplaceOutdatedSwapchain(GfxResult reason);
+
 public:
     void operator()(const prev::window::WindowChangeEvent& windowChangeEvent);
 
@@ -93,6 +95,10 @@ protected:
     void ResetGamepadManager();
 
     void ResetSurface();
+
+    void RecreateSurface();
+
+    void RecreateSwapchain();
 
     std::unique_ptr<prev::render::swapchain::ISwapchain> CreateWindowSwapchain(uint32_t viewCount) const;
 

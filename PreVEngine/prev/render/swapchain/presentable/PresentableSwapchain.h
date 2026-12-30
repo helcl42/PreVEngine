@@ -23,13 +23,13 @@ public:
     ~PresentableSwapchain();
 
 public:
-    bool BeginFrame(FrameContext& outContext) override;
+    GfxResult BeginFrame(FrameContext& outContext) override;
 
     void BeginPass(FrameContext& outContext, uint32_t passIndex) override;
 
     void EndPass(uint32_t passIndex) override;
 
-    void EndFrame(const FrameSubmitSync& submitSync) override;
+    GfxResult EndFrame(const FrameSubmitSync& submitSync) override;
 
     GfxExtent2D GetExtent() const override;
 

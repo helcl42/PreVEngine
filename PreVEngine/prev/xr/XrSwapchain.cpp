@@ -145,11 +145,11 @@ void XrSwapchain::DestroyBufferCommands(SwapchainBuffer& sb)
     }
 }
 
-bool XrSwapchain::BeginFrame(prev::render::swapchain::FrameContext& outContext)
+GfxResult XrSwapchain::BeginFrame(prev::render::swapchain::FrameContext& outContext)
 {
     XrFrameImages frameImages{};
     if (!m_xr.GetFrameImages(frameImages)) {
-        return false; // no XR frame acquired (yet)
+        return GFX_RESULT_NOT_READY; // no XR frame acquired (yet)
     }
 
     const GfxExtent2D extent = m_xr.GetExtent();
@@ -180,7 +180,7 @@ bool XrSwapchain::BeginFrame(prev::render::swapchain::FrameContext& outContext)
 
     GFXERRCHECK(gfxCommandEncoderBegin(sb.commandEncoder));
     outContext.commandEncoder = sb.commandEncoder;
-    return true;
+    return GFX_RESULT_SUCCESS;
 }
 
 void XrSwapchain::BeginPass(prev::render::swapchain::FrameContext& outContext, uint32_t passIndex)
@@ -207,7 +207,7 @@ void XrSwapchain::EndPass(uint32_t passIndex)
     m_passActive = false;
 }
 
-void XrSwapchain::EndFrame(const prev::render::FrameSubmitSync& submitSync)
+GfxResult XrSwapchain::EndFrame(const prev::render::FrameSubmitSync& submitSync)
 {
     ASSERT(!m_passActive, "XrSwapchain: EndFrame called with a pass still open");
 
@@ -246,6 +246,7 @@ void XrSwapchain::EndFrame(const prev::render::FrameSubmitSync& submitSync)
     // Per-frame-image backends submit unfenced (see BeginFrame).
     submitDesc.signalFence = m_imagesChanged ? GfxFence{} : static_cast<GfxFence>(*sb.fence);
     GFXERRCHECK(m_graphicsQueue.Submit(&submitDesc));
+    return GFX_RESULT_SUCCESS;
 }
 
 GfxExtent2D XrSwapchain::GetExtent() const

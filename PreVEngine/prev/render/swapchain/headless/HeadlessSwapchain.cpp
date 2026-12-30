@@ -67,7 +67,7 @@ void HeadlessSwapchain::DestroyResources()
     m_targets.reset();
 }
 
-bool HeadlessSwapchain::BeginFrame(FrameContext& outContext)
+GfxResult HeadlessSwapchain::BeginFrame(FrameContext& outContext)
 {
     ASSERT(!m_isAcquired, "HeadlessSwapchain: previous frame not ended");
 
@@ -82,7 +82,7 @@ bool HeadlessSwapchain::BeginFrame(FrameContext& outContext)
 
     outContext.commandEncoder = sb.commandEncoder;
     outContext.index = m_frameIndex;
-    return true;
+    return GFX_RESULT_SUCCESS;
 }
 
 void HeadlessSwapchain::BeginPass(FrameContext& outContext, uint32_t passIndex)
@@ -100,7 +100,7 @@ void HeadlessSwapchain::EndPass(uint32_t passIndex)
     ASSERT(m_isAcquired, "HeadlessSwapchain: EndPass without an acquired frame");
 }
 
-void HeadlessSwapchain::EndFrame(const FrameSubmitSync& submitSync)
+GfxResult HeadlessSwapchain::EndFrame(const FrameSubmitSync& submitSync)
 {
     ASSERT(m_isAcquired, "HeadlessSwapchain: BeginFrame must succeed before EndFrame");
 
@@ -141,6 +141,7 @@ void HeadlessSwapchain::EndFrame(const FrameSubmitSync& submitSync)
 
     ++m_frameIndex;
     m_isAcquired = false;
+    return GFX_RESULT_SUCCESS;
 }
 
 GfxExtent2D HeadlessSwapchain::GetExtent() const

@@ -119,21 +119,22 @@ void PresentableSwapchain::DestroyResources()
     m_targets.reset();
 }
 
-bool PresentableSwapchain::BeginFrame(FrameContext& outContext)
+GfxResult PresentableSwapchain::BeginFrame(FrameContext& outContext)
 {
     ASSERT(!m_isAcquired, "PresentableSwapchain: previous frame not ended");
 
     auto& frameInFlight = m_framesInFlight[m_frameIndex];
 
     frameInFlight.fence->Wait();
-    frameInFlight.fence->Reset();
 
     uint32_t acquireIndex{};
     const GfxResult result = gfxSwapchainAcquireNextImage(m_swapchain, UINT64_MAX, *frameInFlight.acquireSemaphore, nullptr, &acquireIndex);
     if (result == GFX_RESULT_ERROR_OUT_OF_DATE || result == GFX_RESULT_ERROR_SURFACE_LOST) {
-        return false;
+        return result;
     }
     GFXERRCHECK(result);
+
+    frameInFlight.fence->Reset(); // after the acquire: a skipped frame submits nothing to signal it
 
     m_acquiredIndex = acquireIndex;
     m_isAcquired = true;
@@ -142,7 +143,7 @@ bool PresentableSwapchain::BeginFrame(FrameContext& outContext)
 
     outContext.commandEncoder = frameInFlight.commandEncoder;
     outContext.index = m_frameIndex;
-    return true;
+    return GFX_RESULT_SUCCESS;
 }
 
 void PresentableSwapchain::BeginPass(FrameContext& outContext, uint32_t passIndex)
@@ -160,7 +161,7 @@ void PresentableSwapchain::EndPass(uint32_t passIndex)
     ASSERT(m_isAcquired, "PresentableSwapchain: EndPass without an acquired frame");
 }
 
-void PresentableSwapchain::EndFrame(const FrameSubmitSync& submitSync)
+GfxResult PresentableSwapchain::EndFrame(const FrameSubmitSync& submitSync)
 {
     ASSERT(m_isAcquired, "PresentableSwapchain: BeginFrame must succeed before EndFrame");
 
@@ -209,11 +210,11 @@ void PresentableSwapchain::EndFrame(const FrameSubmitSync& submitSync)
     presentDesc.sType = GFX_STRUCTURE_TYPE_PRESENT_DESCRIPTOR;
     presentDesc.waitSemaphores = presentWaitSems;
     presentDesc.waitSemaphoreCount = 1;
-    // Ignore present result — OUT_OF_DATE is handled on next BeginFrame
-    gfxSwapchainPresent(m_swapchain, &presentDesc);
+    const GfxResult result = gfxSwapchainPresent(m_swapchain, &presentDesc);
 
     ++m_frameIndex;
     m_isAcquired = false;
+    return result;
 }
 
 GfxExtent2D PresentableSwapchain::GetExtent() const

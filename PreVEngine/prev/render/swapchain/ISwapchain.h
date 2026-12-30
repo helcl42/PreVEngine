@@ -15,13 +15,13 @@ struct FrameContext {
 
 class ISwapchain {
 public:
-    virtual bool BeginFrame(FrameContext& outContext) = 0;
+    virtual GfxResult BeginFrame(FrameContext& outContext) = 0;
 
     virtual void BeginPass(FrameContext& outContext, uint32_t passIndex) = 0;
 
     virtual void EndPass(uint32_t passIndex) = 0;
 
-    virtual void EndFrame(const FrameSubmitSync& submitSync) = 0;
+    virtual GfxResult EndFrame(const FrameSubmitSync& submitSync) = 0;
 
     virtual void Print() const = 0;
 

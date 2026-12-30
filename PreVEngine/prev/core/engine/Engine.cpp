@@ -54,7 +54,8 @@ void Engine::RunOneFrame()
     // (e.g. WebGPU). Each pass renders the view window the swapchain reports (viewOffset/viewCount) into
     // that pass's framebuffer; EndFrame submits the command buffer once.
     prev::render::swapchain::FrameContext frameContext;
-    if (swapchain.BeginFrame(frameContext)) {
+    GfxResult frameResult{ swapchain.BeginFrame(frameContext) };
+    if (frameResult == GFX_RESULT_SUCCESS) {
         // Per-frame resource bookkeeping (once): retire this slot's previous resources. BeginFrame waited
         // the slot's fence, so the GPU is done with everything keyed to it.
         m_engineImpl->GetDeferredResourceDestroyer().AdvanceFrame(frameContext.index);
@@ -79,7 +80,10 @@ void Engine::RunOneFrame()
             submitSync = rootRenderer.Render(renderContext, scene); // XR sync is empty; use the last pass's for the single submit
             swapchain.EndPass(pass);
         }
-        swapchain.EndFrame(submitSync);
+        frameResult = swapchain.EndFrame(submitSync);
+    }
+    if (frameResult == GFX_RESULT_ERROR_OUT_OF_DATE || frameResult == GFX_RESULT_ERROR_SURFACE_LOST) {
+        m_engineImpl->ReplaceOutdatedSwapchain(frameResult);
     }
 
     m_engineImpl->EndFrame();

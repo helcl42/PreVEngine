@@ -26,13 +26,13 @@ public:
     ~XrSwapchain();
 
 public:
-    bool BeginFrame(prev::render::swapchain::FrameContext& outContext) override;
+    GfxResult BeginFrame(prev::render::swapchain::FrameContext& outContext) override;
 
     void BeginPass(prev::render::swapchain::FrameContext& outContext, uint32_t passIndex) override;
 
     void EndPass(uint32_t passIndex) override;
 
-    void EndFrame(const prev::render::FrameSubmitSync& submitSync) override;
+    GfxResult EndFrame(const prev::render::FrameSubmitSync& submitSync) override;
 
     GfxExtent2D GetExtent() const override;
 
