@@ -4,9 +4,7 @@
 
 #include "../../../common/Logger.h"
 
-#ifdef ENABLE_MULTITOUCH
 #include <X11/extensions/XInput2.h> // MultiTouch
-#endif
 
 #include <algorithm>
 #include <stdexcept>
@@ -14,10 +12,9 @@
 
 namespace prev::window::impl::xcb {
 namespace {
-#ifdef ENABLE_MULTITOUCH
     typedef uint16_t xcb_input_device_id_t;
-    typedef uint32_t xcb_input_fp1616_t;
-    typedef struct xcb_input_touch_begin_event_t { // from xinput.h in XCB 1.12 (current version is 1.11)
+    typedef int32_t xcb_input_fp1616_t;
+    typedef struct xcb_input_touch_begin_event_t { // copied from xcb/xinput.h, which is one more package to install
         uint8_t response_type;
         uint8_t extension;
         uint16_t sequence;
@@ -42,7 +39,6 @@ namespace {
         // xcb_input_modifier_info_t mods;
         // xcb_input_group_info_t    group;
     } xcb_input_touch_begin_event_t;
-#endif
 
     // Convert native EVDEV key-code to cross-platform USB HID code.
     const uint8_t EVDEV_TO_HID[256] = {
@@ -274,62 +270,33 @@ GfxPlatformWindowHandle XcbWindowImpl::GetNativeWindowHandle() const
 }
 
 //---------------------------------------------------------------------------
-bool XcbWindowImpl::InitTouch()
+void XcbWindowImpl::InitTouch()
 {
-#ifdef ENABLE_MULTITOUCH
     int ev, err;
     if (!XQueryExtension(m_display, "XInputExtension", &m_xiOpcode, &ev, &err)) {
         LOGW("XInputExtension not available.");
-        return false;
+        return;
     }
 
-    // check the version of XInput
-    int major = 2;
-    int minor = 3;
-    if (XIQueryVersion(m_display, &major, &minor) != Success) {
-        LOGW("No XI2 support. (%d.%d only)", major, minor);
-        return false;
+    int major{ 2 };
+    int minor{ 2 }; // the first version with touch events
+    if (XIQueryVersion(m_display, &major, &minor) != Success || minor < 2) {
+        LOGW("XInput 2.2 not available.");
+        return;
     }
 
-    { // select device
-        int cnt;
-        XIDeviceInfo* di = XIQueryDevice(m_display, XIAllDevices, &cnt);
-        for (int i = 0; i < cnt; ++i) {
-            XIDeviceInfo* dev = &di[i];
-            for (int j = 0; j < dev->num_classes; ++j) {
-                XITouchClassInfo* tcinfo = (XITouchClassInfo*)(dev->classes[j]);
-                if (tcinfo->type != XITouchClass) {
-                    m_xiDevId = dev->deviceid;
-                    goto endloop;
-                }
-            }
-        }
-    endloop:
-        XIFreeDeviceInfo(di);
-    }
+    unsigned char events[XIMaskLen(XI_TouchEnd)]{};
+    XISetMask(events, XI_TouchBegin);
+    XISetMask(events, XI_TouchUpdate);
+    XISetMask(events, XI_TouchEnd);
 
-    { // select which events to listen to
-        unsigned char buf[3] = {};
-        XIEventMask mask = {};
-        mask.deviceid = m_xiDevId;
-        mask.mask_len = XIMaskLen(XI_TouchEnd);
-        mask.mask = buf;
-        XISetMask(mask.mask, XI_TouchBegin);
-        XISetMask(mask.mask, XI_TouchUpdate);
-        XISetMask(mask.mask, XI_TouchEnd);
-        XISelectEvents(m_display, m_xcbWindow, &mask, 1);
-    }
-    return true;
-#else
-    return false;
-#endif
+    XIEventMask mask{ XIAllMasterDevices, sizeof(events), events };
+    XISelectEvents(m_display, m_xcbWindow, &mask, 1);
 }
 
 void XcbWindowImpl::ShutDownTouch()
 {
-#ifdef ENABLE_MULTITOUCH
-    XIFreeDeviceInfo(m_xiDevId);
-#endif
+    // the event selection ends with the connection
 }
 //---------------------------------------------------------------------------
 
@@ -432,28 +399,28 @@ void XcbWindowImpl::ProcessXEvent(xcb_generic_event_t* xEvent)
         m_eventQueue.Push(OnFocusEvent(false)); // window lost focus
         break;
     case XCB_GE_GENERIC: { // Multi touch screen events
-#ifdef ENABLE_MULTITOUCH
-        const auto toutchEvent{ (xcb_input_touch_begin_event_t*)(xEvent) };
-        if (toutchEvent.extension == m_xiOpcode) { // check if this event is from the touch device
-            const float x{ toutchEvent.event_x / 65536.0f };
-            const float y{ toutchEvent.event_y / 65536.0f };
-            const uint32_t id{ toutchEvent.detail };
-            switch (toutchEvent.event_type) {
-            case XI_TouchBegin:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, x, y, id, m_shape.width, m_shape.hegiht)); // touch down event
-                break;
-            case XI_TouchUpdate:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, x, y, id, m_shape.width, m_shape.hegiht)); // touch move event
-                break;
-            case XI_TouchEnd:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, x, y, id, m_shape.width, m_shape.hegiht)); // touch up event
-                break;
-            default:
-                break;
-            }
+        const auto touchEvent{ (xcb_input_touch_begin_event_t*)(xEvent) };
+        if (touchEvent->extension != m_xiOpcode) {
+            m_eventQueue.Push({ Event::EventType::UNKNOWN });
+            break;
         }
-#endif
-        m_eventQueue.Push({ Event::EventType::UNKNOWN });
+
+        const float x{ touchEvent->event_x / 65536.0f };
+        const float y{ touchEvent->event_y / 65536.0f };
+        const uint32_t id{ touchEvent->detail };
+        switch (touchEvent->event_type) {
+        case XI_TouchBegin:
+            m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, x, y, id, m_info.size.width, m_info.size.height));
+            break;
+        case XI_TouchUpdate:
+            m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, x, y, id, m_info.size.width, m_info.size.height));
+            break;
+        case XI_TouchEnd:
+            m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, x, y, id, m_info.size.width, m_info.size.height));
+            break;
+        default:
+            break;
+        }
         break;
     }
     default:

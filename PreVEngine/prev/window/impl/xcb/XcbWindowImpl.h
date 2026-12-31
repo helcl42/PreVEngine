@@ -34,7 +34,7 @@ public:
     GfxPlatformWindowHandle GetNativeWindowHandle() const override;
 
 private:
-    bool InitTouch(); // Returns false if no touch-device was found.
+    void InitTouch();
 
     void ShutDownTouch();
 
@@ -65,15 +65,11 @@ private:
     xkb_state* m_keyboardState{};
     //------------------
 
-#ifdef ENABLE_MULTITOUCH
     //---Touch Device---
     MultiTouch m_MTouch{};
 
     int m_xiOpcode{};
-
-    int m_xiDevId{};
     //------------------
-#endif
 };
 } // namespace prev::window::impl::xcb
 

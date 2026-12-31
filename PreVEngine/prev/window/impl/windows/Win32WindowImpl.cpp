@@ -8,6 +8,7 @@
 
 #define WM_RESHAPE (WM_USER + 0)
 #define WM_ACTIVE (WM_USER + 1)
+#define WM_TOUCH_LOST (WM_USER + 2)
 
 namespace prev::window::impl::win32 {
 namespace {
@@ -264,29 +265,35 @@ bool Win32WindowImpl::PollEvent(bool waitForEvent, Event& outEvent)
         m_eventQueue.Push(OnCloseEvent());
         break;
 
-#ifdef ENABLE_MULTITOUCH
-    case WM_POINTERUPDATE:
+    //--Touch events--
     case WM_POINTERDOWN:
+    case WM_POINTERUPDATE:
     case WM_POINTERUP: {
+        const uint32_t id{ GET_POINTERID_WPARAM(msg.wParam) };
         POINTER_INFO pointerInfo;
-        if (GetPointerInfo(GET_POINTERID_WPARAM(msg.wParam), &pointerInfo)) {
-            uint32_t id = pointerInfo.pointerId;
-            POINT pt = pointerInfo.ptPixelLocation;
-            ScreenToClient(m_hWnd, &pt);
-            switch (msg.message) {
-            case WM_POINTERDOWN:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::DOWN, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch down event
-                break;
-            case WM_POINTERUPDATE:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::MOVE, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch move event
-                break;
-            case WM_POINTERUP:
-                m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height))); // touch up event
-                break;
-            }
+        if (!GetPointerInfo(id, &pointerInfo) || pointerInfo.pointerType != PT_TOUCH) {
+            break; // a pen stays a mouse
         }
+
+        POINT pt{ pointerInfo.ptPixelLocation };
+        ScreenToClient(m_hWnd, &pt);
+
+        ActionType action{ ActionType::MOVE };
+        if (msg.message == WM_POINTERDOWN) {
+            action = ActionType::DOWN;
+        } else if (msg.message == WM_POINTERUP) {
+            action = ActionType::UP;
+        }
+        m_eventQueue.Push(m_MTouch.OnEvent(action, static_cast<float>(pt.x), static_cast<float>(pt.y), id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height)));
+        msg.message = WM_NULL; // or Windows would add mouse events
+        break;
     }
-#endif
+    case WM_TOUCH_LOST: {
+        const uint32_t id{ GET_POINTERID_WPARAM(msg.wParam) };
+        const auto pointer{ m_MTouch.GetPointer(id) };
+        m_eventQueue.Push(m_MTouch.OnEvent(ActionType::UP, pointer.x, pointer.y, id, static_cast<float>(m_info.size.width), static_cast<float>(m_info.size.height)));
+        break;
+    }
     }
     DispatchMessage(&msg);
 
@@ -398,6 +405,9 @@ LRESULT CALLBACK Win32WindowImpl::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, L
         break;
     case WM_ACTIVATE:
         PostMessage(hWnd, WM_ACTIVE, wParam, lParam);
+        break;
+    case WM_POINTERCAPTURECHANGED: // no WM_POINTERUP follows
+        PostMessage(hWnd, WM_TOUCH_LOST, wParam, lParam);
         break;
     default:
         break;
